@@ -90,7 +90,8 @@ class Finder(unittest.TestCase):
     def test_sample(self):
         text, ids = self.make()
         self.assertEqual(len(ids), 5)
-        self.assertEqual(text.count("/shorts/"), 5)
+        self.assertEqual(text.count("Sample only · no public link"), 5)
+        self.assertNotIn("youtube.com", text)
         self.assertIn("412,000", text)
         self.assertIn("Can an AI agent", text)
         self.assertLess(len(text), 4000)

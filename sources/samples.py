@@ -36,6 +36,22 @@ TITLES = [
 ]
 
 
+def sample_readings(now):
+    """Two earlier scans. The sixth video is gaining more views than the fifth."""
+    for i, pair in enumerate(
+        (
+            (212000, 315000),
+            (64400, 73000),
+            (52000, 70200),
+            (30200, 47000),
+            (39700, 40800),
+            (1800, 5100),
+        )
+    ):
+        for hours, count in zip((12, 6), pair):
+            yield f"demo{i:02}00000", (now - timedelta(hours=hours)).isoformat(), count
+
+
 def cid(i):
     return f"UC{i:022}"
 

@@ -35,6 +35,11 @@ class Pick:
     score: float | None = None
     keyword: str = ""
     field: str = ""
+    position: int = 0
+    eligible: int = 0
+    same_channel: int | None = None
+    alternative: "Pick | None" = None
+    observations: tuple[tuple[str, int], ...] = ()
 
 
 def words(cfg, language):
@@ -167,12 +172,22 @@ def pick(channels, sent, cfg, now):
             earlier = [x.views for x in c.videos[i + 1 : i + 6]]
             candidates.append(Pick(c, v, label, earlier, value, keyword, field))
 
-    candidates.sort(key=lambda item: item.score if scoring else item.video.views, reverse=True)
-    chosen, seen = [], set()
+    # Stable ties make the shortlist independent of provider pagination.
+    candidates.sort(key=lambda p: p.video.id)
+    candidates.sort(key=lambda p: p.video.published, reverse=True)
+    candidates.sort(key=lambda p: p.score if scoring else p.video.views, reverse=True)
+    winners = {}
     for item in candidates:
-        if item.channel.id not in seen:
-            chosen.append(item)
-            seen.add(item.channel.id)
-            if len(chosen) >= cfg["items"]:
-                break
+        winner = winners.setdefault(item.channel.id, item)
+        if winner is not item and winner.same_channel is None:
+            winner.same_channel = item.video.views
+
+    finalists = list(winners.values())
+    limit = cfg["items"]
+    first_out = finalists[limit] if len(finalists) > limit else None
+    chosen = finalists[:limit]
+    for index, item in enumerate(chosen, 1):
+        item.position = index
+        item.eligible = len(finalists)
+        item.alternative = first_out
     return chosen

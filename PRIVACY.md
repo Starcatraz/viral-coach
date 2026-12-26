@@ -11,3 +11,13 @@ Windows Credential Manager holds one connection under viral-coach. Telegram rece
 To stop use, disable and remove Viral Coach Finder in Task Scheduler, remove viral-coach entries in Credential Manager, clear the private chat and remove the local folder and backups. Revoke the key and bot token with the providers. Review [Google account permissions](https://security.google.com/settings/security/permissions) separately. Removing local data also removes duplicate protection.
 
 For privacy requests during private review, contact the person who supplied this copy. A public contact is required before distribution.
+
+## My accounts
+
+Use a nickname if you prefer. This screen stores only platform names, handles or aliases, post labels, UTC times and total views in data/accounts.dpapi. The app encrypts this file with [Windows data protection](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) under the current sign-in. It refuses a plaintext fallback. This protection does not isolate data from other programs or assistants running with your Windows permissions. Keep the folder off shared or synced drives. Encryption here applies to the account file only. Ordinary preferences, receipts and the public YouTube cache are separate.
+
+The account screen makes no platform requests. It uses no social password, API token, browser session or AI connection. CSV files remain wherever you put them. The app does not manage those files, OS backups or external copies. Remove an account to drop its local entries. Removing the whole file when the app is closed removes all profiles. Moving the encrypted file to another PC may leave it unreadable.
+
+The optional post report shows numbers from the selected account. Post numbers, totals, interval lengths and rates may still be identifying. Only Copy numbers places it on the clipboard. [Clipboard history and sync](https://support.microsoft.com/en-us/windows/using-the-clipboard-30375039-ce71-9fe4-5b30-21b7aab6b13f) and any assistant you paste into are outside the app's control. For a fully local workflow, leave the report on screen or use a trusted offline assistant with clipboard sync disabled.
+
+Connected YouTube reads also keep the most recent reported view count per video per UTC hour. Individual readings expire at 29 days on connected cleanup and are excluded from the weekly backups. The digest identifies the first excluded channel and its reported views when present.

@@ -83,6 +83,11 @@ def report(reader, db, cfg, rules, languages, now, display_time=None, capture=No
         elif c.id not in reserved:
             db.save(c, "dropped", now)
     items = pick(active, db.sent(), cfg, now)
+    for item in items:
+        item.observations = db.observations(item.video.id)
+    if items and items[0].alternative:
+        rival = items[0].alternative
+        rival.observations = db.observations(rival.video.id)
     if capture is not None:
         capture.extend(items)
     return render(items, display_time or now, cfg, reader.notes), [p.video.id for p in items]
@@ -101,6 +106,10 @@ def simulate(cfg):
             return (stamp.astimezone(UTC) - timedelta(hours=8)).date().isoformat()
 
     with closing(SampleStore()) as db:
+        # These are invented observations for the demo only. No live history is synthesized.
+        from sources.samples import sample_readings
+
+        db.record_readings(sample_readings(now))
         reader = Reader(Sample(now), db, cfg, now)
         inbox, picks = [], []
 
@@ -114,7 +123,7 @@ def simulate(cfg):
 
 def demo(cfg):
     _, inbox, _ = simulate(cfg)
-    print("OFFLINE SAMPLE • Fictional channels and links • Nothing sent\n")
+    print("OFFLINE SAMPLE • Fictional channels, no links • Nothing sent\n")
     if inbox:
         print(inbox[0])
     print(f"\nTwo starts · {len(inbox)} simulated delivery")
@@ -219,8 +228,10 @@ def connected(command, config, rules):
             make()
             rows = cards(picks)
             for row in rows:
-                for field in ("title", "channel", "keyword", "topic"):
-                    row[field] = scrub(row[field], keys)
+                for detail in (row, row["alternative"]):
+                    if detail:
+                        for field in ("title", "channel", "keyword", "topic"):
+                            detail[field] = scrub(detail[field], keys)
             print(json.dumps(dict(cards=rows, notes=reader.notes, usage=db.usage(now)[:2])))
             return int(bool(reader.notes))
         if command == "preview":

@@ -1,3 +1,4 @@
+import sys
 import tkinter as tk
 import unittest
 from pathlib import Path
@@ -113,3 +114,83 @@ class Window(unittest.TestCase):
         with patch("desktop.webbrowser.open") as op:
             buttons["YouTube"].invoke()
             op.assert_called_once_with("https://www.youtube.com/watch?v=0123456789A")
+
+    def test_comparison_and_link_copy(self):
+        from message import cards
+
+        pick = self.app.picks[-1]
+        for p, vid in [(pick, "0123456789A"), (pick.alternative, "0123456789B")]:
+            p.video.source = "length_guess"
+            p.video.id = vid
+        self.app.live_rows = cards([pick])
+        self.app.show("Connections")
+
+        def walk(parent):
+            for w in parent.winfo_children():
+                yield w
+                yield from walk(w)
+
+        buttons = {w["text"]: w for w in walk(self.root) if isinstance(w, tk.Button)}
+        buttons["Why #5"].invoke()
+        with (
+            patch.object(self.root, "clipboard_clear"),
+            patch.object(self.root, "clipboard_append") as write,
+            patch("desktop.webbrowser.open") as op,
+        ):
+            buttons["Copy link"].invoke()
+            write.assert_called_once_with("https://www.youtube.com/watch?v=0123456789A")
+            buttons["Watch alternative"].invoke()
+            op.assert_called_once_with("https://www.youtube.com/watch?v=0123456789B")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows encryption")
+    def test_private_account_workflow(self):
+        import json
+
+        import accounts
+        import workspace
+        from account_ui import AccountsPage
+        from tests.test_accounts import CSV
+
+        self.app.show("My accounts")
+        folder = run.ROOT / "data"
+        before = workspace.snapshot()
+        page = AccountsPage(self.app, folder)
+        with (
+            patch("socket.socket.connect", side_effect=AssertionError) as network,
+            patch.object(self.root, "clipboard_clear"),
+            patch.object(self.root, "clipboard_append") as copy,
+        ):
+            page.handle.insert(0, "@fictional_creator")
+            page.add()
+            page.post.insert(0, "first")
+            page.views.insert(0, "321")
+            page.record()
+            sample = run.ROOT / "sample.csv"
+            sample.write_text(CSV)
+            with patch("account_ui.filedialog.askopenfilename", return_value=str(sample)):
+                page.load()
+            self.assertEqual(len(accounts.Vault(folder).items[0]["posts"]), 2)
+            page.preview()
+            popup = next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel))
+            copy.assert_not_called()
+            for container in popup.winfo_children():
+                for child in container.winfo_children():
+                    if isinstance(child, tk.Button) and child["text"] == "Copy numbers":
+                        child.invoke()
+            copy.assert_called_once()
+            report = copy.call_args.args[0]
+            self.assertEqual(json.loads(report)["posts"][1]["views_per_hour"], [100, 250])
+            self.assertNotIn("fictional_creator", report)
+            popup.destroy()
+            with patch("accounts.protect", side_effect=AssertionError):
+                self.assertEqual(before, workspace.snapshot())
+                self.assertNotIn("fictional_creator", workspace.brief())
+            with patch("account_ui.messagebox.askyesno", return_value=False):
+                page.remove()
+            self.assertEqual(len(accounts.Vault(folder).items), 1)
+            with patch("account_ui.messagebox.askyesno", return_value=True):
+                page.undo("first")
+                self.assertNotIn("first", accounts.Vault(folder).items[0]["posts"])
+                page.remove()
+            self.assertEqual(accounts.Vault(folder).items, [])
+            network.assert_not_called()

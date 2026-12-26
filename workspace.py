@@ -42,7 +42,7 @@ def run_trial():
         picks, inbox, notes = run.simulate(cfg["finder"])
         if notes:
             issue = "The sample hit a read limit. Check the finder settings."
-        elif len(inbox) != 1 or inbox[0].count("/shorts/") != len(picks):
+        elif len(inbox) != 1 or inbox[0].count("Sample only · no public link") != len(picks):
             issue = "The delivery check failed. Run the offline tests before continuing."
         elif (
             len(picks) != len({p.channel.id for p in picks}) or len(picks) > cfg["finder"]["items"]
@@ -147,7 +147,7 @@ def offline(command, machine):
     if machine:
         print(json.dumps(state, indent=2))
     elif trial:
-        print("OFFLINE SAMPLE • Fictional channels and links • Nothing sent\n")
+        print("OFFLINE SAMPLE • Fictional channels, no links • Nothing sent\n")
         print(trial.message)
         print("\nDemo failed" if trial.issue else "\nDemo passed")
         if trial.issue:

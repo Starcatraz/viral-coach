@@ -61,7 +61,7 @@ class Score(unittest.TestCase):
             demo(self.on)
         self.assertIn("our own estimate", out.getvalue())
         self.assertIn("times", out.getvalue())
-        self.assertEqual(out.getvalue().count("/shorts/"), 5)
+        self.assertEqual(out.getvalue().count("Sample only · no public link"), 5)
 
     def test_rank(self):
         a, b = channel(0, count=14), channel(1, count=14)

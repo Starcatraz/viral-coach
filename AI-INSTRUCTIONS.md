@@ -30,3 +30,9 @@ Status reads local preferences and a compact result. It does not use the vault, 
 Read CONTRIBUTING.md and TRIAL.md. Write a failing synthetic regression, fix only the relevant module and run affected tests followed by the full suite. Keep every fixture fictional. Reopen a clean extracted copy. Never share a working folder or infer release permission from a green test. Update the owner notes if behavior changes.
 
 The weekly coach is pending a separate owner decision after the finder trial. Do not start imports or account connections. Any future research must separate accounts, separate day-seven from lifetime views, verify export headings with the owner and validate statistical claims on synthetic accounts before use.
+
+## Owner-approved post comparison
+
+Only analyze a post report the owner explicitly supplies. Never open or decrypt data/accounts.dpapi, inspect her original CSV or ask for social credentials. The standard diagnostic never reads the account file. Keep My accounts separate from the public YouTube preview.
+
+The optional schema 1 post report covers one account. Each numbered post contains up to three cumulative views, oldest first, minutes_between and corresponding views_per_hour. Compare intervals within each post. Identify the post by number. Explain short gaps, sparse evidence and possible corrections. Avoid inferring identity, claiming causation or predicting a viral outcome. Suggest one follow-up measurement. A one-reading post has no observed pace. Numbers can be sensitive. Keep the report out of issues, logs and commits.

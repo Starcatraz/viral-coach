@@ -142,6 +142,7 @@ class App:
             "AI handoff": self.ai,
             "Settings": self.preferences,
             "Connections": self.connections,
+            "My accounts": self.accounts,
         }[name]()
         self.view.yview_moveto(0)
 
@@ -219,7 +220,7 @@ class App:
             self.pick_row(item)
         paragraph(
             self.body,
-            "Select a title to see why it matched, the duration and up to five previous view counts.",
+            "Select Why to compare each pick with the first video left out. Real links appear in Connections.",
             MUTED,
             14,
             pady=(12, 0),
@@ -245,23 +246,7 @@ class App:
         middle = frame(content)
         middle.pack(side="left", fill="x", expand=True)
         details = frame(row, RAISED)
-        history = "   /   ".join("unknown" if v is None else f"{v:,}" for v in item["previous"])
-        paragraph(
-            details,
-            f"Matched “{item['keyword']}” in the {item['field']}   /   {item['posted']} UTC   /   {item['seconds']} seconds",
-            LILAC,
-            14,
-            padx=18,
-            pady=(10, 4),
-        )
-        paragraph(
-            details,
-            "Previous five views     " + (history or "unavailable"),
-            SOFT,
-            14,
-            padx=18,
-            pady=(0, 12),
-        )
+        self.evidence(details, item)
 
         def toggle():
             if details.winfo_manager():
@@ -269,6 +254,9 @@ class App:
             else:
                 details.pack(fill="x")
 
+        why = button(content, f"Why #{item['position']}", toggle)
+        why.configure(padx=10, pady=6, fg=GOLD)
+        why.pack(side="right", before=number, padx=(10, 0))
         title = button(middle, item["title"], toggle, flat=True)
         title.config(padx=0, pady=0, font=(widgets.FACE, -16, "bold"), justify="left")
         title.pack(fill="x")
@@ -297,11 +285,84 @@ class App:
             w.configure(cursor="hand2")
             w.bind("<Button-1>", lambda e: toggle())
 
+    def accounts(self):
+        from account_ui import AccountsPage
+
+        AccountsPage(self, run.ROOT / "data")
+
+    def evidence(self, details, item):
+        body = inset(details, 18, 13)
+
+        def note(text, color=SOFT):
+            paragraph(body, text, color, 14, pady=(0, 5))
+
+        def readings(row):
+            readings = row["observations"]
+            if readings:
+                trace = "     →     ".join(
+                    f"{datetime.fromisoformat(stamp):%d %b %H:%M}   {count:,}"
+                    for stamp, count in readings
+                )
+                note(trace, GOOD)
+            if len(readings) < 2:
+                note("One reading cannot show growth. Preview again in a later hour.", MUTED)
+
+        metric = (
+            "reported views" if item["score"] is None else f"estimated score ({item['score']:.1f}×)"
+        )
+        note(
+            f"#{item['position']} of {item['eligible']} eligible channels by {metric}   ·   One per channel",
+            GOLD,
+        )
+        note(item["reason"], TEXT)
+        subscribers = item["subscribers"]
+        audience = "Subscribers unknown" if subscribers is None else f"{subscribers:,} subscribers"
+        note(
+            f"Matched “{item['keyword']}” in the {item['field']}   ·   {item['posted']} UTC   ·   {item['seconds']}s   ·   {audience}"
+        )
+        history = "   /   ".join("unknown" if v is None else f"{v:,}" for v in item["previous"])
+        note("Previous video views   ·   " + (history or "unavailable"), MUTED)
+        if item["same_channel"] is not None:
+            note(f"Another match on this channel had {item['same_channel']:,} views.")
+        line(body)
+        label(body, "View readings   /   UTC", 15, LILAC, True).pack(anchor="w", pady=(9, 4))
+        readings(item)
+        rival = item["alternative"]
+        if rival:
+            score = "" if rival["score"] is None else f"   ·   estimated {rival['score']:.1f}×"
+            note(
+                f"First outside the list   ·   {rival['channel']}   ·   {rival['views']:,} views{score}",
+                GOLD,
+            )
+            note(f"{rival['title']}   ·   posted {rival['posted']} UTC", TEXT)
+            readings(rival)
+        note(
+            "Compare the times between readings. The ranking does not predict future growth.", MUTED
+        )
+        actions = frame(body)
+        actions.pack(fill="x")
+        url = item["url"]
+        if url and url == watch_url(url.rsplit("=", 1)[-1]):
+
+            def copy_link():
+                try:
+                    self.root.clipboard_clear()
+                    self.root.clipboard_append(url)
+                    copy.config(text="Link copied")
+                except tk.TclError:
+                    copy.config(text="Copy failed")
+
+            copy = button(actions, "Copy link", copy_link)
+            copy.pack(side="left", padx=(0, 10))
+        alt = rival and rival["url"]
+        if alt and alt == watch_url(alt.rsplit("=", 1)[-1]):
+            button(actions, "Watch alternative", lambda: webbrowser.open(alt)).pack(side="left")
+
     def preview(self):
         self.title(
             "FINDER   /   OFFLINE DEMO",
             "Message preview",
-            "This is the simulated Telegram message. The links are fictional.",
+            "This simulated message uses fictional data. Real YouTube picks include watch links.",
             ("Back to finder", lambda: self.show("Finder")),
         )
         box = inset(card(self.body))
@@ -702,7 +763,7 @@ class App:
         )
         paragraph(
             self.body,
-            "The report describes this folder. A live connection needs a separate owner check.",
+            "For post analysis, open My accounts, choose View posts and preview its separate AI report.",
             MUTED,
             14,
             pady=(12, 0),

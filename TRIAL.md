@@ -8,6 +8,9 @@
 4. Compare AI handoff with python -B run.py status --json. Look for counts and readiness codes. No search names, titles, personal data or credentials should appear.
 5. Review the Connections page without live access. Preview and check should be unavailable until local setup is complete. Review [privacy](PRIVACY.md) and [the offline regression suite](CONTRIBUTING.md).
 
+6. Open **Why #5** in the default example. Ether Weekly leads on total views. Compare the final six hours of the displayed readings with Market Sketch. The latter is gaining faster despite ranking sixth.
+7. Import the README example into a fictional account. Expect 100 then 250 views per hour. Reopen the app. Confirm only the selected account contributes to its optional report, the regular diagnostic is unchanged and local removal works.
+
 ## Product research
 
 | Reference | What informed the review |
@@ -18,6 +21,12 @@
 | [yt-cli](https://github.com/ghchinoy/yt-cli) and [YouTube Analytics Dashboard](https://github.com/not-a-real-engineer/youtube-analytics-dashboard) | Separate human and structured reports, fictional examples and clean source distribution. |
 
 These projects were references. No third-party project code or assets were imported. The finder uses [documented uploads](https://developers.google.com/youtube/v3/docs/channels#contentDetails.relatedPlaylists.uploads) and the [platform guidance on reported metrics](https://developers.google.com/youtube/terms/developer-policies-guide). It cannot confirm Shorts format through duration alone.
+
+## What would count as a better growth signal?
+
+[vidIQ](https://support.vidiq.com/en/articles/108672-what-is-vph-views-per-hour) describes views per hour. [1of10](https://1of10.com/outliers) compares a channel with its own history. [YouTube charts](https://support.google.com/youtube/answer/7239739?hl=en) also consider age and where views come from. [TrendLearner](https://arxiv.org/abs/1402.2351) studies popularity trajectories. None of this validates the accuracy of this finder on current Shorts.
+
+For owner-supplied observations, record comparable post ages, for example 6, 12 and 24 hours. Compare the early change in pace with total views at 12 hours, then check which approach picks more of the posts gaining the most views from hour 12 to 24. Keep later posts separate from those used to choose the rule. Report missing readings and compare within a platform. The public finder shows raw observations, with no new automatic predictions or rate-based ranking.
 
 ## Outstanding before a public release
 

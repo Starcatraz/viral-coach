@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS channels (
 CREATE TABLE IF NOT EXISTS shorts (
  video_id TEXT PRIMARY KEY,channel_id TEXT NOT NULL,title TEXT,published_at TEXT NOT NULL,
  seconds INTEGER,views INTEGER,short_source TEXT NOT NULL,sent_at TEXT,fetched_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS view_readings (
+ video_id TEXT NOT NULL, slot TEXT NOT NULL, fetched_at TEXT NOT NULL, views INTEGER NOT NULL,
+ PRIMARY KEY(video_id,slot));
+CREATE INDEX IF NOT EXISTS readings_expiry ON view_readings(fetched_at);
 CREATE TABLE IF NOT EXISTS own_videos (
  account TEXT NOT NULL,video_id TEXT NOT NULL,published_at TEXT NOT NULL,seconds INTEGER,
  topic TEXT,caption TEXT,link TEXT,PRIMARY KEY(account,video_id));
@@ -56,7 +60,7 @@ class Store:
     def maintain(self, now):
         cutoff = utc(now - timedelta(days=29))
         with self.db as db:
-            for name in ("channels", "shorts"):
+            for name in ("channels", "shorts", "view_readings"):
                 db.execute(f"DELETE FROM {name} WHERE fetched_at<=?", (cutoff,))
         if not self.root:
             return
@@ -180,6 +184,30 @@ class Store:
                         for v in c.videos
                     ],
                 )
+
+                self._record(db, ((v.id, stamp, v.views) for v in c.videos if v.views is not None))
+
+    @staticmethod
+    def _record(db, rows):
+        # One reported value per video per UTC hour. A later scan can correct it.
+        db.executemany(
+            """INSERT INTO view_readings VALUES(?,?,?,?)
+            ON CONFLICT(video_id,slot) DO UPDATE SET fetched_at=excluded.fetched_at,views=excluded.views
+            WHERE excluded.fetched_at>=view_readings.fetched_at""",
+            ((vid, stamp[:13], stamp, value) for vid, stamp, value in rows),
+        )
+
+    def record_readings(self, rows):
+        with self.db as db:
+            self._record(db, rows)
+
+    def observations(self, video_id):
+        rows = self.db.execute(
+            """SELECT fetched_at,views FROM view_readings
+            WHERE video_id=? ORDER BY slot DESC LIMIT 3""",
+            (video_id,),
+        ).fetchall()
+        return tuple(reversed(rows))
 
     @staticmethod
     def pacific(now):

@@ -1,5 +1,11 @@
 # Changes
 
+## Private account and evidence review
+
+- Add an encrypted offline workspace for owner-entered social accounts, post readings, CSV imports and optional numeric AI reports.
+- Explain ties, channel limits and the first eligible alternative. Show the last three observations and direct live watch links. Remove fictional URLs.
+- Keep existing diagnostic and delivery commands separate from private creator data.
+
 ## Windows review candidate
 
 - Require a direct keyword match on each result and show the evidence when a title opens.
