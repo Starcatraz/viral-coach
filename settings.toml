@@ -1,0 +1,30 @@
+[general]
+timezone = ""
+topics_languages = []
+
+[finder]
+send_at = "08:00"
+items = 5
+look_back_days = 7
+min_views = 10000
+min_subscribers = 1000
+max_subscribers = 500000
+max_channels = 200
+searches_per_day = 30
+unit_stop = 2000
+score_mode = false
+youtube_permission_confirmed_on = ""
+min_score = 3.0
+
+[finder.topics]
+crypto = ["crypto", "bitcoin", "ethereum", "blockchain"]
+stocks = ["stocks", "stock market", "investing", "earnings"]
+fintech = ["fintech", "digital bank", "payments", "neobank"]
+ai = ["ai tools", "artificial intelligence", "ai agent"]
+
+[coach]
+send_on = "Sunday"
+send_at = "18:00"
+min_videos = 20
+shuffles = 2000
+min_gap = 1.5

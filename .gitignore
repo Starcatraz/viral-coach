@@ -1,0 +1,26 @@
+# Private state, secrets, editor and build output
+/data/
+/.venv*/
+/venv/
+**/__pycache__/
+*.py[cod]
+*.db*
+*.sqlite*
+*.log
+*.tmp
+*.key
+*.pem
+*.csv
+.env*
+*.local.toml
+*.zip
+.coverage
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+build/
+dist/
+*.egg-info/
+Thumbs.db
+.DS_Store
