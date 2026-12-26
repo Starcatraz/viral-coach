@@ -49,6 +49,8 @@ class Discovery:
         self.photos = {}
         self.buttons = {}
         self.generation = 0
+        self.topic = None
+        self.active_terms = []
 
     def reset(self):
         self.generation += 1
@@ -60,145 +62,209 @@ class Discovery:
 
     def show(self):
         a = self.app
-        if self.data:
-            head = w.frame(a.body)
-            head.pack(fill="x", pady=(0, 12))
-            w.button(head, "Edit search", lambda: a.show("Settings")).pack(side="right")
-            if self.data["history"]:
-                w.button(head, "Earlier picks", self.history, flat=True).pack(side="right", padx=8)
-            w.label(head, "YouTube picks", 27, w.TEXT, True).pack(side="left")
-        else:
-            a.title(
-                "YOUTUBE   /   DISCOVERY",
-                "Video search",
-                "Pick a subject, compare videos and watch them in your browser.",
-                ("Edit search", lambda: a.show("Settings")),
-            )
         try:
             config, rules = run.settings()
             run.validate(config, rules)
             cfg = config["finder"]
-            terms = ws.keyword_list(ws.filters(cfg)["keywords"])
+            if self.topic is None:
+                self.topic = tk.StringVar(a.root, value=", ".join(cfg.get("keywords", [])))
         except (KeyError, ValueError, OSError):
-            w.paragraph(a.body, "Check your search settings before continuing.", w.BAD)
+            w.paragraph(a.body, "We couldn’t read your search settings.", w.BAD)
+            w.button(a.body, "Edit search", lambda: a.show("Settings")).pack(anchor="w")
             return
-        if not self.data:
-            panel = w.inset(w.card(a.body))
-            w.label(
-                panel,
-                "YOUR KEYWORDS"
-                if cfg.get("keywords")
-                else "EXAMPLE KEYWORDS    /    EDIT SEARCH TO CHANGE",
-                12,
-                w.GOLD,
-                True,
-            ).pack(anchor="w")
-            w.paragraph(
-                panel,
-                "  ·  ".join(terms[:15]) + ("  …" if len(terms) > 15 else ""),
-                w.TEXT,
-                16,
-                pady=(6, 8),
-            )
-            w.paragraph(
-                panel,
-                f"Up to {cfg.get('keyword_hits', 50)} hits per keyword    /    {cfg.get('uploads_per_channel', 20)} uploads per channel    /    {cfg.get('preview_items', 5)} picks",
-                w.MUTED,
-                14,
-            )
-            panel = w.inset(w.card(a.body))
-            w.label(panel, "Browse without a key", 18, w.TEXT, True).pack(anchor="w")
-            w.paragraph(
-                panel,
-                "Open a YouTube search for one phrase. These results come directly from YouTube.",
-                w.MUTED,
-                14,
-                pady=(4, 9),
-            )
-            bar = w.frame(panel)
-            bar.pack(fill="x")
+        if self.data:
+            self.results(config, rules)
+            return
+        import topics
 
-            def browse():
-                phrase = entry.get().strip()
-                if phrase:
-                    webbrowser.open(
-                        "https://www.youtube.com/results?" + urlencode({"search_query": phrase})
-                    )
-
-            w.button(bar, "Open YouTube", browse).pack(side="right", padx=(10, 0))
-            entry = tk.Entry(
-                bar, bg=w.RAISED, fg=w.TEXT, insertbackground=w.TEXT, bd=0, font=(w.FACE, -16)
-            )
-            entry.pack(fill="x", ipady=8)
-            entry.insert(0, terms[0])
-            entry.bind("<Return>", lambda e: browse())
-        panel = w.inset(w.card(a.body))
+        header = w.frame(a.body)
+        header.pack(fill="x", pady=(0, 7))
+        w.label(header, "DISCOVER", 12, w.LILAC, True).pack(side="left")
+        if self.key:
+            w.button(header, "Forget key", self.forget, flat=True).pack(side="right")
+        w.label(a.body, "What would you like to explore?", 29, w.TEXT, True).pack(
+            anchor="w", pady=(0, 14)
+        )
+        panel = w.inset(w.card(a.body), 18, 15)
+        w.label(panel, "Your topic", 15, w.SOFT, True).pack(anchor="w", pady=(0, 6))
         bar = w.frame(panel)
         bar.pack(fill="x")
-        b = w.button(
+        entry = tk.Entry(
             bar,
-            "Searching…" if self.pending else "Refresh picks" if self.data else "Find videos",
-            lambda: self.connect(config, rules),
-            primary=True,
+            textvariable=self.topic,
+            bg=w.RAISED,
+            fg=w.TEXT,
+            insertbackground=w.GOLD,
+            bd=0,
+            highlightthickness=1,
+            highlightcolor=w.GOLD,
+            highlightbackground=w.LINE,
+            font=(w.FACE, -18),
+            width=10,
         )
-        b.pack(side="right")
+
+        def validate():
+            try:
+                return ws.keyword_list(self.topic.get())
+            except ws.SettingsError as exc:
+                hint.config(
+                    text="Choose a topic below or type your own."
+                    if not self.topic.get().strip()
+                    else str(exc),
+                    fg=w.BAD,
+                )
+                entry.focus_set()
+                return []
+
+        def browse():
+            terms = validate()
+            if terms:
+                webbrowser.open(
+                    "https://www.youtube.com/results?" + urlencode({"search_query": terms[0]})
+                )
+
+        w.button(bar, "Open YouTube", browse, primary=True).pack(side="right", padx=(12, 0))
+        entry.pack(fill="x", ipady=8)
+        entry.bind("<Return>", lambda e: browse())
+        hint = w.paragraph(panel, "", w.MUTED, 14, pady=(8, 0))
+
+        def update(*_):
+            multiple = "," in self.topic.get()
+            hint.config(
+                text="YouTube opens the first phrase. Ranked picks use the full list."
+                if multiple
+                else "Try “easy weeknight dinners”. Opens YouTube in your browser.",
+                fg=w.MUTED,
+            )
+
+        update()
+        trace = self.topic.trace_add("write", update)
+        entry.bind("<Destroy>", lambda e: self.topic.trace_remove("write", trace))
+
+        def use_example(term):
+            self.topic.set(term)
+            entry.focus_set()
+            entry.selection_range(0, tk.END)
+
+        w.label(a.body, "Try a topic", 16, w.SOFT, True).pack(anchor="w", pady=(5, 0))
+        topics.suggestions(a.body, use_example)
+        panel = w.inset(w.card(a.body), 18, 14)
+
+        def rank():
+            terms = validate()
+            if terms:
+                self.connect(self.for_topic(config, terms), rules)
+
+        action = w.button(
+            panel, "Searching…" if self.pending else "Find videos", rank, primary=bool(self.key)
+        )
+        action.pack(side="right", padx=(12, 0))
         if self.pending or a.pending:
-            b.config(state="disabled")
-        w.label(bar, "By reported views" if self.data else "Ranked picks", 18, w.TEXT, True).pack(
-            side="left"
-        )
-        if self.key:
-            w.button(bar, "Forget key", self.forget, flat=True).pack(side="right")
-        if self.message:
-            w.paragraph(panel, self.message, w.GOLD, 14, pady=(8, 0))
-        if not self.data:
-            w.paragraph(
-                panel,
-                "Use your own YouTube Data API key to compare videos here. The key stays in memory until you forget it or close the app. No Telegram setup required.",
-                w.SOFT,
-                15,
-                pady=(8, 8),
-            )
-            links = w.frame(panel)
-            links.pack(fill="x")
-            w.button(
-                links,
-                "Get a key ↗",
-                lambda: webbrowser.open("https://developers.google.com/youtube/v3/getting-started"),
-            ).pack(side="left")
-            w.button(links, "Privacy & terms", lambda: a.document("PRIVACY.md"), flat=True).pack(
-                side="left"
-            )
-            w.button(links, "Try demo", lambda: a.show("Finder"), flat=True).pack(side="left")
-            return
-        data = self.data
+            action.config(state="disabled")
+        w.label(panel, "Get ranked picks", 19, w.TEXT, True).pack(anchor="w")
         w.paragraph(
             panel,
-            f"{data['hits']:,} search results    /    {data['reviewed']:,} uploads checked    /    {len(data['cards'])} picks    /    {data['usage'][0]} searches today",
-            w.GOOD,
+            f"Compare up to {cfg.get('preview_items', 5)} videos here. "
+            + ("Connected for this session." if self.key else "Requires a YouTube API key."),
+            w.SOFT,
             14,
-            pady=(6, 0),
+            pady=(4, 0),
         )
+        if self.message:
+            w.paragraph(a.body, self.message, w.GOLD, 14, pady=(0, 8))
+        links = w.frame(a.body)
+        links.pack(fill="x", pady=(0, 10))
+        w.button(links, "Edit search", lambda: a.show("Settings")).pack(side="left")
+        w.button(links, "Try demo", lambda: a.show("Finder"), flat=True).pack(side="left")
+        w.button(links, "Ask an AI", lambda: a.show("AI handoff"), flat=True).pack(side="right")
+        more = w.disclosure(a.body, "How do ranked picks work?", compact=True)
+        w.paragraph(
+            more,
+            "Viral Coach checks recent uploads and ranks matches by total views. A fast-growing video may still have fewer views. Use Why to compare picks.",
+            w.SOFT,
+            15,
+            pady=(0, 6),
+        )
+        w.paragraph(
+            more,
+            "Use a YouTube Data API key from Google. It stays in memory for this session only. Never paste it into a chat.",
+            w.SOFT,
+            15,
+        )
+        w.button(
+            more,
+            "Get a key ↗",
+            lambda: webbrowser.open("https://developers.google.com/youtube/v3/getting-started"),
+        ).pack(side="left", pady=8)
+        w.button(more, "Privacy & terms", lambda: a.document("PRIVACY.md"), flat=True).pack(
+            side="left"
+        )
+        entry.focus_set()
+
+    def for_topic(self, config, terms):
+        cfg = config["finder"]
+        keywords = [] if terms == ws.examples(cfg) else terms
+        return dict(config, finder=dict(cfg, keywords=keywords))
+
+    def results(self, config, rules):
+        a = self.app
+        data = self.data
+        head = w.frame(a.body)
+        head.pack(fill="x", pady=(0, 8))
+        w.button(head, "New search", self.new_search).pack(side="right")
+        if data["history"]:
+            w.button(head, "Earlier picks", self.history, flat=True).pack(side="right", padx=6)
+        w.label(head, "YouTube picks", 27, w.TEXT, True).pack(side="left")
+        terms = self.active_terms
+        subject = " · ".join(terms[:2]) + (" + more" if len(terms) > 2 else "")
+        w.paragraph(
+            a.body,
+            (subject + "   /   " if subject else "") + "Ranked by total views",
+            w.GOLD,
+            16,
+            pady=(0, 10),
+        )
+        bar = w.frame(a.body)
+        bar.pack(fill="x", pady=(0, 10))
+        if self.key:
+            w.button(
+                bar,
+                "Refresh picks",
+                lambda: self.connect(self.for_topic(config, terms), rules),
+                primary=True,
+            ).pack(side="left")
+            w.button(bar, "Forget key", self.forget, flat=True).pack(side="right")
+        w.button(bar, "Edit search", lambda: a.show("Settings"), flat=True).pack(side="left")
         if data["notes"]:
-            w.paragraph(panel, " ".join(data["notes"]), w.GOLD, 14)
+            w.paragraph(a.body, " ".join(data["notes"]), w.GOLD, 14)
         if not data["cards"]:
             w.paragraph(
-                panel,
-                "No matches. Check your keywords, minimum views and channel size. Fewer searches may be available later today.",
-                w.SOFT,
-                14,
-                pady=(6, 0),
+                a.body,
+                "No matches yet. Try a broader topic or lower the minimum views in Edit search.",
+                w.TEXT,
+                16,
+                pady=(10, 15),
             )
-        else:
-            w.paragraph(
-                panel,
-                "Up to 3 minutes. Shorts status unknown. Select Why to compare.",
-                w.MUTED,
-                14,
-                pady=(6, 0),
-            )
+        more = w.disclosure(a.body, "Search details", compact=True)
+        w.paragraph(
+            more,
+            f"{data['hits']:,} search results    ·    {data['reviewed']:,} uploads checked    ·    {data['usage'][0]} searches today",
+            w.SOFT,
+            14,
+        )
+        w.paragraph(
+            more,
+            "One video per channel. Videos last up to three minutes. YouTube Shorts status is unknown.",
+            w.MUTED,
+            14,
+            pady=(4, 0),
+        )
         for item in data["cards"]:
             a.pick_row(item)
+
+    def new_search(self):
+        self.reset()
+        self.show_again()
 
     def forget(self):
         self.key = ""
@@ -247,7 +313,7 @@ class Discovery:
             return
         popup = tk.Toplevel(self.app.root, bg=w.PANEL)
         popup.title("Connect to YouTube")
-        popup.geometry("570x410")
+        popup.geometry("570x455")
         popup.transient(self.app.root)
         popup.grab_set()
         panel = w.inset(popup)
@@ -270,6 +336,12 @@ class Discovery:
         )
         key.pack(fill="x", ipady=8)
         key.focus_set()
+        w.button(
+            panel,
+            "Get a key from Google ↗",
+            lambda: webbrowser.open("https://developers.google.com/youtube/v3/getting-started"),
+            flat=True,
+        ).pack(anchor="w")
         w.paragraph(
             panel,
             "Search sends keywords to YouTube, uses quota and loads thumbnails. Public counts stay on this PC for up to 29 days between cleanups. By continuing you agree to the YouTube Terms of Service.",
@@ -309,6 +381,9 @@ class Discovery:
 
     def search(self, key, config, rules):
         self.reset()
+        self.active_terms = ws.keyword_list(ws.filters(config["finder"])["keywords"])
+        if self.topic is not None:
+            self.topic.set(", ".join(self.active_terms))
         generation = self.generation
         self.pending = generation
         self.message = "Reading public YouTube data…"

@@ -3,9 +3,9 @@
 ## First run
 
 1. Extract a clean ZIP. Before any demo, status should contain last_demo=null. No data folder should exist.
-2. Open Start Viral Coach.cmd and select Run demo. Expect five fictional picks and one simulated delivery across two starts. Open the first title. It should match Bitcoin in the title and show previous view counts. Check all five in Message preview.
+2. Open Start Viral Coach.cmd and select Run demo. Expect five fictional picks and one simulated delivery across two starts. Open the first title. It should match Bitcoin. Expand Counts and timing to see earlier views. Check all five in Message preview.
 3. Change the number of picks to six. Save should explain the limit and leave the previous file intact. Try two, save a named filter and apply. Restart and confirm two picks. Restore the default filters. A saved set must leave the delivery time alone.
-4. Compare AI handoff with python -B run.py status --json. Look for counts and readiness codes. No search names, titles, personal data or credentials should appear.
+4. Under AI handoff, expand Preview report for technical help and compare it with python -B run.py status --json. Look for counts and readiness codes. No search names, titles, personal data or credentials should appear.
 5. Review the Connections page without live access. Preview and check should be unavailable until local setup is complete. Review [privacy](PRIVACY.md) and [the offline regression suite](CONTRIBUTING.md).
 
 6. Open **Why #5** in the default example. Ether Weekly leads on total views. Compare the final six hours of the displayed readings with Market Sketch. The latter is gaining faster despite ranking sixth.
@@ -37,6 +37,6 @@ For owner-supplied observations, record comparable post ages, for example 6, 12 
 
 ## Desktop packaging checks
 
-Check the Windows installer without Python on PATH. Select Edit search, Start fresh, enter two unrelated keywords, set 15 results per phrase, 12 uploads per channel and eight picks, then save. Ensure the search estimate is 30 and the previous preset can be restored. Canceling the masked key dialog should leave the app offline. The installed app has no Telegram setup or sending interface.
+Check the Windows installer without Python on PATH. Select Edit search, Start fresh, enter two unrelated keywords, expand Search limits, set 15 results per phrase, 12 uploads per channel and eight picks, then save. Ensure the search estimate is 30 and the previous preset can be restored. Canceling the masked key dialog should leave the app offline. The installed app has no Telegram setup or sending interface.
 
 An authorized live test still needs the owner's restricted YouTube API key. Verify the thumbnail, actual watch destination, language, topic and eligibility for each selection, including an unavailable image. Reopen the app and check it asks for the key again. Compare the follow-up table after an additional day. Check the Windows desktop and Start menu shortcuts at the normal install location and confirm that removing the app preserves private user data.

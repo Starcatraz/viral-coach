@@ -16,7 +16,7 @@ Status reads local preferences and a compact result. It does not use the vault, 
 - settings_valid checks the offline configuration. preferences_set checks live preferences and zone availability. readiness can include invalid_settings, preferences_missing, tzdata_missing and keyring_missing. An empty list says nothing about credentials or platform access. live_verified remains false in offline reports.
 - Keep names, personal terms, keys, IDs, URLs, logs, titles and raw errors out of this report. The separate preview-cards command is an owner-only network command containing platform data. Never use it as an assistant diagnostic.
 
-For the installed desktop build, use the displayed AI handoff instead of running Python commands. It excludes account data, credentials, terms and provider results. A separate numeric report can be copied from My accounts. Its comparison fields use the latest non-declining interval of at least an hour and describe the selected account only. Do not interpret snapshots as a validated forecast.
+For the installed desktop build, choose Ask an AI → Preview report for technical help. Only use the report the owner chooses to provide. The three Copy question actions provide prompts without adding private records or keywords. It excludes account data, credentials, terms and provider results. A separate numeric report can be copied from My accounts. Its comparison fields use the latest non-declining interval of at least an hour and describe the selected account only. Do not interpret snapshots as a validated forecast.
 
 ## Code map
 

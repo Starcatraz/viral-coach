@@ -1,4 +1,4 @@
-"""A local Windows front end. Only the Connections screen can request a live read."""
+"""Windows desktop. Online actions require a user-initiated search or check."""
 
 import json
 import queue
@@ -70,8 +70,8 @@ class App:
         footer = frame(self.side)
         footer.pack(side="bottom", fill="x", padx=20, pady=24)
         line(footer)
-        label(footer, "Windows trial", 14, SOFT, True).pack(anchor="w", pady=(14, 3))
-        label(footer, "No sending from app", 13, MUTED).pack(anchor="w")
+        label(footer, "Private workspace", 14, SOFT, True).pack(anchor="w", pady=(14, 3))
+        label(footer, "You control sharing", 13, MUTED).pack(anchor="w")
         self.view = tk.Canvas(root, bg=BG, highlightthickness=0, yscrollincrement=16)
         self.scroll = tk.Scrollbar(root, command=self.view.yview)
         self.view.configure(yscrollcommand=self.scrollbar)
@@ -106,7 +106,7 @@ class App:
         self.saved = True
         try:
             cfg, _ = run.settings()
-            self.picks, inbox, notes = run.simulate(cfg["finder"])
+            self.picks, inbox, notes = run.simulate(ws.demo_settings(cfg))
             self.message = inbox[0]
             self.issue = " ".join(notes)
         except Exception:
@@ -145,7 +145,14 @@ class App:
             active = n == name or (n == "Finder" and name == "Message")
             b = button(
                 self.menu,
-                "Offline demo" if n == "Finder" and run.BUNDLED else n,
+                {
+                    "Finder": "Offline demo",
+                    "AI handoff": "Ask an AI",
+                    "Settings": "Search settings",
+                    "Video search": "Explore",
+                }.get(n, n)
+                if run.BUNDLED
+                else n,
                 lambda v=n: self.show(v),
                 flat=True,
                 active=active,
@@ -181,8 +188,8 @@ class App:
     def finder(self):
         self.title(
             "OFFLINE DEMO",
-            "Video finder",
-            "Explore fictional Shorts and test delivery without contacting YouTube or Telegram.",
+            "Sample videos",
+            "These fictional examples show how picks are ranked. Nothing is sent.",
             ("Run demo", self.trial),
         )
         box = card(self.body)
@@ -212,7 +219,7 @@ class App:
         else:
             headline, note = (
                 "Ready to try",
-                "Run the demo to check that two starts produce just one message.",
+                "Open a title or choose Why to see what earned its place.",
             )
         label(header, headline, 17, color, True).pack(anchor="w")
         paragraph(header, note, pady=(4, 0))
@@ -240,7 +247,7 @@ class App:
             self.pick_row(item)
         paragraph(
             self.body,
-            "Select Why to compare each pick with the first video left out. Use Video search for real watch links.",
+            "Select Why to see how each pick compares with the next candidate.",
             MUTED,
             14,
             pady=(12, 0),
@@ -276,6 +283,7 @@ class App:
                 details.pack_forget()
             else:
                 details.pack(fill="x")
+                row.after_idle(lambda: widgets.reveal_section(row))
 
         why = button(content, f"Why #{item['position']}", toggle)
         why.configure(padx=10, pady=6, fg=GOLD)
@@ -320,6 +328,7 @@ class App:
                 details.pack_forget()
             else:
                 details.pack(fill="x")
+                row.after_idle(lambda: widgets.reveal_section(row))
 
         title = button(right, item["title"], toggle, flat=True)
         title.config(padx=0, pady=0, font=(widgets.FACE, -17, "bold"), justify="left")
@@ -327,7 +336,7 @@ class App:
         right.bind("<Configure>", lambda e: title.configure(wraplength=max(170, e.width - 12)))
         paragraph(
             right,
-            f"{item['channel']}   ·   {item['seconds']}s   ·   {item['posted']} UTC",
+            f"{item['channel']}   ·   {item['seconds']}s",
             SOFT,
             14,
             pady=(4, 5),
@@ -336,9 +345,6 @@ class App:
         bar.pack(fill="x")
         button(bar, f"Why #{item['position']}", toggle).pack(side="right")
         paragraph(bar, f"{item['views']:,} views   /   {item['keyword']}", GOLD, 15, pady=7)
-        stats = [f"{item[k]:,} {k}" for k in ("likes", "comments") if item.get(k) is not None]
-        if stats:
-            paragraph(right, "    ·    ".join(stats), MUTED, 14)
 
     def accounts(self):
         from account_ui import AccountsPage
@@ -384,12 +390,31 @@ class App:
             f"#{item['position']} of {item['eligible']} eligible channels by {metric}   ·   One per channel",
             GOLD,
         )
-        note(item["reason"], TEXT)
+        rival = item["alternative"]
+        reason = item["reason"]
+        if rival and item["score"] is None and item["views"] != rival["views"]:
+            reason = f"It had {item['views']:,} views. The first video left out, from {rival['channel']}, had {rival['views']:,}."
+        note(f"Matched “{item['keyword']}” in the {item['field']}. " + reason, TEXT)
+        actions = frame(body)
+        actions.pack(fill="x", pady=(0, 4))
+        body = widgets.disclosure(body, "Counts and timing", compact=True)
+        widgets.view_chart(body, item, rival)
+        if self.page == "Finder" and rival:
+            left = item["observations"][-2:]
+            right = rival["observations"][-2:]
+            if len(left) == 2 and [r[0] for r in left] == [r[0] for r in right]:
+                gains = [series[1][1] - series[0][1] for series in (left, right)]
+                if gains[1] > gains[0] >= 0:
+                    note(
+                        f"{rival['channel']} gained {gains[1]:,} views between the last two checks. {item['channel']} gained {gains[0]:,}.",
+                        TEXT,
+                    )
         subscribers = item["subscribers"]
         audience = "Subscribers unknown" if subscribers is None else f"{subscribers:,} subscribers"
-        note(
-            f"Matched “{item['keyword']}” in the {item['field']}   ·   {item['posted']} UTC   ·   {item['seconds']}s   ·   {audience}"
-        )
+        note(f"Posted {item['posted']} UTC   ·   {item['seconds']}s   ·   {audience}")
+        stats = [f"{item[k]:,} {k}" for k in ("likes", "comments") if item.get(k) is not None]
+        if stats:
+            note("    ·    ".join(stats))
         history = "   /   ".join("unknown" if v is None else f"{v:,}" for v in item["previous"])
         note("Previous video views   ·   " + (history or "unavailable"), MUTED)
         if item.get("related"):
@@ -402,7 +427,6 @@ class App:
         line(body)
         label(body, "View readings   /   UTC", 15, LILAC, True).pack(anchor="w", pady=(9, 4))
         readings(item)
-        rival = item["alternative"]
         if rival:
             score = "" if rival["score"] is None else f"   ·   estimated {rival['score']:.1f}×"
             note(
@@ -414,8 +438,6 @@ class App:
         note(
             "Compare the times between readings. The ranking does not predict future growth.", MUTED
         )
-        actions = frame(body)
-        actions.pack(fill="x")
         url = item["url"]
         if url and url == watch_url(url.rsplit("=", 1)[-1]):
 
@@ -444,15 +466,15 @@ class App:
         paragraph(box, self.message, TEXT, 16)
 
     def changed(self):
-        return any(v.get() != self.initial[k] for k, v in self.fields.items())
+        return any(v.get() != self.form_start[k] for k, v in self.fields.items())
 
     def filter_buttons(self):
         for child in self.filters_box.winfo_children():
             child.destroy()
         bar = frame(self.filters_box)
         bar.pack(fill="x")
-        button(bar, "Save filters as…", self.save_filter).pack(side="left")
-        button(bar, "Reset filters", self.restore_defaults).pack(side="left", padx=8)
+        button(bar, "Save as…", self.save_filter).pack(side="left")
+        button(bar, "Use examples", self.restore_defaults).pack(side="left", padx=8)
         try:
             saved = ws.searches()
         except (OSError, ws.SettingsError):
@@ -462,7 +484,7 @@ class App:
             return
         self.hint = paragraph(
             self.filters_box,
-            "Saved filters stay on this PC. Loading a set leaves your daily time unchanged.",
+            "Saved searches stay on this PC. Choose one to reuse its settings.",
             MUTED,
             14,
             pady=(8, 0),
@@ -560,8 +582,8 @@ class App:
             return
         self.title(
             "PREFERENCES",
-            "Finder settings",
-            "Choose any subject and set the search limits. Saving does not contact YouTube.",
+            "Search settings",
+            "Save your topics here. Open a section below to fine-tune your search.",
             (self.save_label, self.save),
         )
         try:
@@ -643,8 +665,15 @@ class App:
             pady=6,
         )
         terms.pack(fill="x", padx=8, pady=6)
+        self.topic_error = label(panel, "", 14, BAD)
+        if self.discovery.topic is not None:
+            draft = self.discovery.topic.get().strip()
+            if draft or run.BUNDLED:
+                value.set(draft)
+        self.form_start = {**self.initial, "keywords": value.get()}
 
         def display(*_):
+            self.topic_error.pack_forget()
             if terms.get("1.0", "end-1c") != value.get():
                 terms.delete("1.0", "end")
                 terms.insert("1.0", value.get())
@@ -661,21 +690,18 @@ class App:
         value.trace_add("write", display)
         paragraph(
             panel,
-            "Try pottery, wheel throwing, ceramics. A custom list replaces every example topic.",
+            "One topic is enough. Add more phrases with commas.",
             MUTED,
             14,
             padx=8,
         )
-        self.filters_box = frame(self.body)
-        self.filters_box.pack(fill="x", pady=(0, 12))
+        self.filters_box = widgets.disclosure(self.body, "Saved searches")
         self.filter_buttons()
-        label(self.body, "How wide should the search be?", 19, TEXT, True).pack(
-            anchor="w", pady=(0, 6)
-        )
-        grid = inset(card(self.body), 10, 10)
+        self.limits = widgets.disclosure(self.body, "Search limits", expanded=False)
+        grid = inset(self.limits, 0, 0)
         for i, (key, name) in enumerate(breadth):
             field(grid, key, name, i, 2)
-        self.search_note = paragraph(self.body, "", LILAC, 14, pady=(0, 14))
+        self.search_note = paragraph(self.limits, "", LILAC, 14, padx=8, pady=(0, 8))
 
         def update_scope(*_):
             try:
@@ -704,15 +730,20 @@ class App:
         for key in ("keywords", *(k for k, _ in breadth)):
             self.fields[key].trace_add("write", update_scope)
         update_scope()
-        label(self.body, "Which videos qualify?", 19, TEXT, True).pack(anchor="w", pady=(0, 6))
-        grid = inset(card(self.body), 10, 10)
+        self.criteria = widgets.disclosure(
+            self.body,
+            "Video age, views and channel size" if run.BUNDLED else "Video filters and schedule",
+            expanded=False,
+        )
+        grid = inset(self.criteria, 0, 0)
         for i, (key, name) in enumerate(groups):
             field(grid, key, name, i, 2)
         self.warning = label(self.body, "", 14, BAD, True, wraplength=490)
         self.warning.pack(anchor="w")
         bar = frame(self.body)
         bar.pack(fill="x", pady=(6, 10))
-        button(bar, self.save_label, self.save, primary=True).pack(side="left")
+        if not run.BUNDLED:
+            button(bar, self.save_label, self.save, primary=True).pack(side="left")
         button(bar, "Discard edits", lambda: self.show("Settings", True)).pack(side="left", padx=10)
         if not run.BUNDLED:
             paragraph(
@@ -724,11 +755,20 @@ class App:
 
     def save(self):
         try:
+            ws.keyword_list(self.fields["keywords"].get())
+        except ws.SettingsError as exc:
+            self.topic_error.config(text=str(exc))
+            self.topic_error.pack(anchor="w", padx=8)
+            self.view.yview_moveto(0)
+            return
+        try:
             ws.edit(
                 self.original,
                 {k: v.get() for k, v in self.fields.items() if v.get() != self.initial[k]},
             )
         except (ws.SettingsError, OSError) as exc:
+            self.limits.expand()
+            self.criteria.expand()
             self.warning.config(
                 text=str(exc)
                 if isinstance(exc, ws.SettingsError)
@@ -738,13 +778,12 @@ class App:
             self.view.yview_moveto(1)
             return
         self.discovery.reset()
+        if self.discovery.topic is not None:
+            self.discovery.topic.set(self.fields["keywords"].get().strip())
         self.live_rows = []
         self.live_text = ""
         if run.BUNDLED:
-            self.picks, inbox, notes = run.simulate(run.settings()[0]["finder"])
-            self.message = inbox[0]
-            self.issue = " ".join(notes)
-            self.discovery.message = "Search saved. Choose Find videos to check YouTube."
+            self.discovery.message = "Saved. Your search is ready."
             self.show("Video search", True)
         else:
             self.trial()
@@ -924,28 +963,60 @@ class App:
                 )
             )
         self.title(
-            "LOCAL REPORT",
-            "AI handoff",
-            "Copy this report into your assistant or give it the clean project ZIP. Nothing is uploaded.",
-            ("Copy report", self.copy),
+            "PRIVATE   /   OPTIONAL",
+            "Ask an AI",
+            "Pick a question, then paste it into the assistant you trust.",
         )
+        prompts = [
+            (
+                "Choose keywords",
+                "Ask me what audience I want to reach. Suggest five YouTube search phrases for Viral Coach, separated by commas, then explain which to try first.",
+            ),
+            (
+                "Compare videos",
+                "Help me compare two short videos. Ask about the topic, age, views and when I checked each one. Explain what the numbers support and suggest one follow-up check.",
+            ),
+            (
+                "Understand my posts",
+                "Help me interpret the numbered posts in my Viral Coach report. Compare views per hour and flag short intervals. Suggest one experiment to try next. Do not ask for names or sign-in details.",
+            ),
+        ]
+
+        def copy_question(question):
+            try:
+                self.root.clipboard_clear()
+                self.root.clipboard_append(question)
+                self.feedback.config(text="Question copied. Paste it into your assistant.", fg=GOOD)
+            except tk.TclError:
+                self.feedback.config(text="Clipboard unavailable.", fg=BAD)
+
+        for title, question in prompts:
+            box = inset(card(self.body), 16, 12)
+            button(box, "Copy question", lambda q=question: copy_question(q)).pack(
+                side="right", padx=(10, 0)
+            )
+            label(box, title, 17, TEXT, True).pack(anchor="w")
+            more = widgets.disclosure(box, "See question", compact=True)
+            paragraph(more, question, SOFT, 14)
         self.feedback = label(
             self.body,
-            "No credentials, paths, account names or video titles are included.",
+            "Questions contain no account details or video titles.",
             14,
             GOOD,
         )
         self.feedback.pack(anchor="w", pady=(0, 15))
-        box = inset(card(self.body))
-        label(box, "Report preview", 18, TEXT, True).pack(anchor="w", pady=(0, 10))
+        box = self.report_details = widgets.disclosure(
+            self.body, "Preview report for technical help"
+        )
+        button(box, "Copy report", self.copy, primary=True).pack(anchor="w", pady=(0, 8))
         text = paragraph(box, self.handoff, SOFT, 14)
         text.config(font=("Consolas", -14))
-        button(self.body, "Read AI instructions", lambda: self.document("AI-INSTRUCTIONS.md")).pack(
+        button(box, "Read AI instructions", lambda: self.document("AI-INSTRUCTIONS.md")).pack(
             anchor="w"
         )
         paragraph(
             self.body,
-            "For post analysis, open My accounts, choose View posts and preview its separate AI report.",
+            "To share post numbers, go to My accounts → View posts → Preview AI report.",
             MUTED,
             14,
             pady=(12, 0),
@@ -959,9 +1030,7 @@ class App:
                 text="Copied. Paste the report into the assistant you choose.", fg=GOOD
             )
         except tk.TclError:
-            self.feedback.config(
-                text="Clipboard unavailable. Use python run.py status --json.", fg=BAD
-            )
+            self.feedback.config(text="Clipboard unavailable. Try copying again.", fg=BAD)
 
 
 if __name__ == "__main__":

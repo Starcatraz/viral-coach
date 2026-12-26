@@ -34,19 +34,24 @@ def receipt_path():
     return run.ROOT / "data" / "last-demo.json"
 
 
+def demo_settings(cfg):
+    if run.BUNDLED:
+        return tomllib.loads((run.ASSETS / "settings.toml").read_text(encoding="utf-8"))["finder"]
+    return cfg["finder"]
+
+
 def run_trial():
     picks, inbox, issue = [], [], ""
     try:
         cfg, rules = run.settings()
         run.validate(cfg, rules)
-        picks, inbox, notes = run.simulate(cfg["finder"])
+        finder = demo_settings(cfg)
+        picks, inbox, notes = run.simulate(finder)
         if notes:
             issue = "The sample hit a read limit. Check the finder settings."
         elif len(inbox) != 1 or inbox[0].count("Sample only · no public link") != len(picks):
             issue = "The delivery check failed. Run the offline tests before continuing."
-        elif (
-            len(picks) != len({p.channel.id for p in picks}) or len(picks) > cfg["finder"]["items"]
-        ):
+        elif len(picks) != len({p.channel.id for p in picks}) or len(picks) > finder["items"]:
             issue = "The selection check failed. Review the finder tests."
     except Exception:
         issue = "Could not run the sample. Check settings.toml and channels.toml."

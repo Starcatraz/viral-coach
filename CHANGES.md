@@ -1,5 +1,12 @@
 # Changes
 
+## Windows desktop preview 0.4
+
+- Start with a single topic or an illustrated suggestion. Browser searches use the first topic and in-app picks use the whole list.
+- Expand search limits, matching evidence, a timeline chart, post history and technical reports only when needed.
+- Add reviewable questions for a separate assistant. Keep personal reports separate from the questions.
+- Keep the installed demo usable after editing search terms. Record current time automatically for new post counts.
+
 ## Windows desktop preview 0.3
 
 - Add a per-user installer and desktop shortcut. Installed data is separate from the program.

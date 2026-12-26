@@ -281,3 +281,51 @@ class Window(unittest.TestCase):
             self.assertFalse(d.key)
             self.assertFalse(d.photos)
             self.assertIsNone(d.data)
+
+    def test_direct_topic_and_collapsed_details(self):
+        def walk(parent):
+            for child in parent.winfo_children():
+                yield child
+                yield from walk(child)
+
+        def click(label):
+            next(
+                w for w in walk(self.root) if isinstance(w, tk.Button) and label in w["text"]
+            ).invoke()
+            self.root.update()
+
+        self.app.show("Video search")
+        d = self.app.discovery
+        with (
+            patch("webbrowser.open") as browser,
+            patch("socket.socket.connect", side_effect=AssertionError),
+        ):
+            self.assertEqual(d.topic.get(), "")
+            click("Open YouTube")
+            browser.assert_not_called()
+            d.topic.set("ceramics & crafts")
+            click("Open YouTube")
+            browser.assert_called_once_with(
+                "https://www.youtube.com/results?search_query=ceramics+%26+crafts"
+            )
+            with patch.object(d, "connect") as connect:
+                click("Find videos")
+                self.assertEqual(
+                    connect.call_args.args[0]["finder"]["keywords"], ["ceramics & crafts"]
+                )
+            click("Edit search")
+            self.assertEqual(self.app.fields["keywords"].get(), "ceramics & crafts")
+            self.assertFalse(self.app.limits.winfo_manager())
+            click("Search limits")
+            self.assertTrue(self.app.limits.winfo_manager())
+            click("Search limits")
+            self.assertFalse(self.app.limits.winfo_manager())
+            self.app.fields["keyword_hits"].set("300")
+            self.app.save()
+            self.assertTrue(self.app.limits.winfo_manager())
+            self.app.show("AI handoff", True)
+            self.assertFalse(self.app.report_details.winfo_manager())
+            self.assertNotIn("ceramics", self.app.handoff)
+            click("Preview report")
+            self.assertTrue(self.app.report_details.winfo_manager())
+            self.assertFalse((run.ROOT / "data").exists())

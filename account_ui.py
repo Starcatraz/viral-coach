@@ -60,11 +60,11 @@ class AccountsPage:
         self.app.title(
             "PRIVATE   /   OFFLINE",
             "My accounts",
-            "Track your own posts on this PC. Use a handle or nickname. Never enter passwords or tokens.",
+            "Track your own posts privately. Use a nickname and keep passwords out.",
         )
         self.notice = w.paragraph(
             self.body,
-            message or "Saved with Windows encryption. No platform sign-in or automatic sync.",
+            message or "Saved on this PC with Windows encryption.",
             w.GOOD,
             14,
             pady=(0, 12),
@@ -84,7 +84,7 @@ class AccountsPage:
             if not profiles:
                 w.paragraph(
                     self.body,
-                    "After adding an account, enter a view count or import a CSV. Add a second reading to see views per hour. Three readings show whether the pace changed.",
+                    "Add an account, then enter a view count. Check back later to see how fast it grew.",
                 )
             for i, p in enumerate(profiles):
                 box = w.inset(w.card(self.body), 16, 12)
@@ -130,13 +130,22 @@ class AccountsPage:
         w.label(panel, "Record total views", 18, w.TEXT, True).pack(anchor="w")
         fields = row(panel)
         self.post = entry(fields, "Post label", 10, list(p["posts"]))
-        self.stamp = entry(fields, "Time in UTC", 16, value=datetime.now(UTC).strftime(data.FORMAT))
+
         self.views = entry(fields, "Views", 7)
         w.button(fields, "Save", self.record, primary=True).pack(side="right", anchor="s")
         self.views.bind("<Return>", lambda e: self.record())
         w.paragraph(
             panel,
-            "Use the same label for each reading of a post. For a spreadsheet, use these three columns in order.",
+            "Reuse a label to track growth. The time is filled in when you save.",
+            w.MUTED,
+            14,
+        )
+        panel = w.disclosure(panel, "Past reading or spreadsheet", compact=True)
+        stamp_row = row(panel)
+        self.stamp = entry(stamp_row, "Earlier time in UTC (optional)    ·    YYYY-MM-DD HH:MM", 16)
+        w.paragraph(
+            panel,
+            "For a spreadsheet, use these three columns in order.",
             w.MUTED,
             14,
         )
@@ -150,7 +159,7 @@ class AccountsPage:
         w.button(bar, "Preview AI report", self.preview, primary=True).pack(side="right")
         w.paragraph(
             self.body,
-            "Compare the last three totals per post. Short intervals can exaggerate changes. A falling count can reflect a correction.",
+            "Compare the pace between checks. Short gaps can exaggerate changes.",
             w.MUTED,
             14,
             pady=(0, 12),
@@ -206,7 +215,9 @@ class AccountsPage:
                         else "   ·   Check declining views"
                     )
             w.paragraph(box, summary, w.GOLD, 16, pady=(0, 6))
-            for t in sorted(series)[-3:]:
+            w.paragraph(box, f"{series[max(series)]:,} views at last check", w.SOFT, 14)
+            box = w.disclosure(box, "Reading history", compact=True)
+            for t in sorted(series, reverse=True):
                 w.paragraph(box, f"{t} UTC     ·     {series[t]:,} views", w.SOFT, 14)
 
     def remove(self):
@@ -242,7 +253,10 @@ class AccountsPage:
     def record(self):
         def change(items):
             added = data.observe(
-                items[self.index], self.post.get(), self.stamp.get(), self.views.get()
+                items[self.index],
+                self.post.get(),
+                self.stamp.get().strip() or datetime.now(UTC).strftime(data.FORMAT),
+                self.views.get(),
             )
             return self.index, "Reading saved." if added else "Already recorded."
 

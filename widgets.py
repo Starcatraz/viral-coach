@@ -108,3 +108,96 @@ def mark(parent, topic=None):
         canvas.create_arc(5, 5, 36, 36, start=10, extent=245, outline=shade, style="arc", width=2)
         canvas.create_polygon(17, 13, 30, 21, 17, 29, fill=shade)
     return canvas
+
+
+def disclosure(parent, title, *, expanded=False, compact=False):
+    """An ordinary keyboard-accessible button. Children retain edits when folded."""
+    container = frame(parent, PANEL)
+    container.pack(fill="x", pady=(0, 6 if compact else 10))
+    body = frame(container)
+
+    def show(opened):
+        if opened:
+            body.pack(fill="x", padx=12, pady=(0, 10))
+            if control.winfo_ismapped():
+                container.after_idle(lambda: reveal_section(container))
+        else:
+            body.pack_forget()
+        control.config(
+            text=("−   " if opened else "+   ") + title,
+            fg=GOLD if opened else LILAC if compact else TEXT,
+        )
+
+    control = button(container, title, lambda: show(not body.winfo_manager()), flat=True)
+    control.config(pady=6 if compact else 12, font=(FACE, -14 if compact else -16, "bold"))
+    control.pack(fill="x")
+    body.expand = lambda: show(True)
+    show(expanded)
+    return body
+
+
+def reveal_section(widget):
+    """Keep a newly opened section and its toggle in view."""
+    parent = widget.master
+    while parent is not None and not isinstance(parent, tk.Canvas):
+        parent = parent.master
+    if parent is None or not widget.winfo_exists():
+        return
+    widget.update_idletasks()
+    if not widget.winfo_ismapped():
+        return
+    y = widget.winfo_rooty() - parent.winfo_rooty()
+    end = y + widget.winfo_height() + 12
+    if end > parent.winfo_height():
+        height = parent.bbox("all")[3]
+        distance = min(y - 8, end - parent.winfo_height())
+        if distance > 0 and height:
+            parent.yview_moveto(parent.yview()[0] + distance / height)
+
+
+def view_chart(parent, item, rival):
+    """Plot only the actual observations. Use a shared time and view scale."""
+    from datetime import datetime
+
+    series = []
+    for row, color in ((item, GOOD), (rival, GOLD)):
+        if row and len(row["observations"]) > 1:
+            points = [(datetime.fromisoformat(t), n) for t, n in row["observations"]]
+            series.append((row["channel"], color, points))
+    if not series:
+        return
+    dates = sorted({stamp for _, _, points in series for stamp, _ in points})
+    span = (dates[-1] - dates[0]).total_seconds()
+    if not span:
+        return
+    high = max(1, max(n for _, _, points in series for _, n in points))
+    for title, color, points in series:
+        paragraph(parent, f"●  {title}    ·    {points[-1][1]:,} views", color, 14)
+    canvas = tk.Canvas(parent, height=145, width=50, highlightthickness=0, bg=parent["bg"])
+    canvas.pack(fill="x", pady=(4, 6))
+
+    def render(event):
+        canvas.delete("all")
+        left = min(132, max(60, len(f"{high:,}") * 9))
+        right = max(left + 60, event.width - 20)
+        for y in [14, 64, 114]:
+            canvas.create_line(left, y, right, y, fill=LINE)
+        for y, n in [(14, high), (114, 0)]:
+            canvas.create_text(left - 9, y, text=f"{n:,}", anchor="e", fill=MUTED, font=(FACE, -13))
+        for when, x, anchor in [(dates[0], left, "w"), (dates[-1], right, "e")]:
+            canvas.create_text(
+                x, 131, text=f"{when:%d %b %H:%M}", anchor=anchor, fill=MUTED, font=(FACE, -13)
+            )
+        for _, color, points in series:
+            xy = [
+                (
+                    left + (right - left) * (t - dates[0]).total_seconds() / span,
+                    114 - 100 * n / high,
+                )
+                for t, n in points
+            ]
+            canvas.create_line(*xy, fill=color, width=2)
+            for x, y in xy:
+                canvas.create_oval(x - 4, y - 4, x + 4, y + 4, fill=color, outline=PANEL)
+
+    canvas.bind("<Configure>", render)

@@ -35,7 +35,7 @@ Section "Viral Coach"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ViralCoach" "DisplayName" "Viral Coach"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ViralCoach" "DisplayIcon" "$INSTDIR\Viral Coach.exe"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ViralCoach" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ViralCoach" "DisplayVersion" "0.3.0"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ViralCoach" "DisplayVersion" "0.4.0"
   done:
 SectionEnd
 

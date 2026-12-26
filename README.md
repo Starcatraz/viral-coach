@@ -6,20 +6,30 @@ A Windows desktop app for finding short YouTube videos worth studying. Review up
 
 ## Start with the Windows installer
 
-Open **Viral-Coach-Setup.exe** on 64-bit Windows. This private build is unsigned. Verify the file came from the person you trust. It installs for the current Windows user, adds desktop and Start menu shortcuts and includes Python. Use Windows Installed apps to uninstall. Your private files remain under %LOCALAPPDATA%/ViralCoach/data. The source ZIP and installer use separate settings and data.
+Run **Viral-Coach-Setup-0.4.exe** on 64-bit Windows. This private build is unsigned. Check that it came from someone you trust. It includes Python and adds desktop and Start menu shortcuts. Uninstall through Windows Installed apps. Local data remains under %LOCALAPPDATA%/ViralCoach/data. The source ZIP and installed app use separate settings.
 
-1. Open **Viral Coach → Edit search → Start fresh**. Type any phrases separated by commas, such as pottery, ceramics, wheel throwing. Choose **Save search**. A personal list replaces all four example topics. **Save filters as…** stores a reusable local copy. Loading one requires saving to apply.
-2. Under **How wide should the search be?** set results per keyword (1–50), recent uploads per channel (10–50), daily searches (0–30) and live picks (1–20). Three keywords at 15 results each can return up to 45 search hits. A hit identifies a channel whose other uploads are then checked. The actual video count can be higher or lower. The daily cap covers all searches combined. Zero stops new discovery and still checks tracked channels. Search stops after checking up to 50 new channels for the day.
-3. **Open YouTube** opens an ordinary browser search for the phrase shown. **Find videos** ranks actual uploads in the app and requires your own [YouTube Data API key](https://developers.google.com/youtube/v3/getting-started). Enable YouTube Data API v3, restrict the key to that service, review Privacy & terms, and enter it only in the app. No bot or social account login is needed. Use **Forget key** or close the window when finished.
-4. Click a thumbnail or **Play on YouTube** to watch in your browser. **Why** shows the matching term, earlier counts, other picks with the same phrase, and the best eligible channel outside the list when available. A video can be unavailable or restricted on YouTube. If an image is missing, use the play button.
-5. Use **Refresh picks** later. **Earlier picks** shows the first view count and any observed 24, 48 and 72 hour follow-ups from the most recent 100 picks. There is no background polling. Missing windows stay empty. **Offline demo** uses fictional examples and up to five picks. Choose **Reset filters** to restore the examples.
+1. In **Explore**, type any topic or choose an illustrated suggestion. **Open YouTube** opens the first phrase in your browser. No key needed.
+2. For a shortlist in the app, use **Find videos**. This uses all the phrases in the box. Open **How do ranked picks work?** for privacy information and [YouTube key setup](https://developers.google.com/youtube/v3/getting-started). Restrict the key to YouTube Data API v3. Enter it only in the app. Choose **Forget key** or close the app when finished.
+3. Select a thumbnail to watch on YouTube. **Why** explains a pick. **Counts and timing** shows the underlying readings and, after two or more observations, a chart. These are total views, not a forecast. **Offline demo** always uses five fictional examples. Try **Why #5**.
+4. To get help, choose **Ask an AI**. Pick **See question**, then **Copy question** to paste into your assistant. Questions exclude your topics and account details. **Preview report for technical help** opens the separate diagnostic.
+
+<details>
+<summary>Save a topic, adjust search limits or check earlier picks</summary>
+
+Choose **Edit search → Save search** to keep your current topics. Separate phrases with commas. Open **Saved searches → Save as…** for a named local copy. Save again to apply after loading. **Use examples** restores the example keywords and filters.
+
+**Search limits** controls results per keyword (1–50), uploads per channel (10–50), daily searches (0–30) and live picks (1–20). Three keywords at 15 results each can return up to 45 search hits. A hit identifies a channel whose other uploads are checked separately. Zero daily searches stops discovery and still checks tracked channels. Up to 50 new channels can be checked per day.
+
+Choose **Refresh picks** after a few hours. **Earlier picks** shows the first count and any observed 24, 48 and 72 hour follow-ups for the most recent 100 picks. Missing windows stay empty.
+
+</details>
 
 ## Try the source ZIP
 
 1. Extract the entire ZIP into a writable folder. Double-click **Start Viral Coach.cmd**. Leave the console window open. You need Python 3.12 or newer with Tcl/Tk. If necessary, use the [Windows Python installer](https://www.python.org/downloads/windows/).
 2. Select **Run demo**. With the shipped filters you should see **Demo passed**, five fictional picks and one simulated delivery across two starts. The date belongs to your last explicit check.
 3. Select a title. The expanded row shows the matching word, where it appeared, the date in UTC, duration and previous view counts. **Message preview** shows the simulated digest. The demo has no public links. Choose **Why #5** to compare the last pick with the next eligible video.
-4. Try **Settings**. Change the number of picks to two. **Save filters as…** keeps a named copy locally. **Save & run demo** applies your edits. Loading a saved search leaves your daily time unchanged. **Reset filters** restores the shipped search fields before saving.
+4. Try **Settings**. Change the number of picks to two. **Saved searches → Save as…** keeps a named copy locally. **Save & run demo** applies your edits. Loading a saved search leaves your daily time unchanged. **Use examples** restores the shipped search fields before saving.
 5. Open **AI handoff** to preview and copy a small diagnostic report. Give your assistant the original ZIP and that report. Keep your working folder private.
 
 Use Ctrl+1 through Ctrl+6 to switch screens and Escape to return to Finder. Demo.cmd runs the same offline check from a console. A pass with fewer picks means the delivery check worked with your current filters.
@@ -27,8 +37,8 @@ Use Ctrl+1 through Ctrl+6 to switch screens and Escape to return to Finder. Demo
 ## Track your own posts
 
 1. Open **My accounts**. Choose Instagram, TikTok or YouTube, or type a different platform. Enter a handle or private nickname. You can track several accounts per platform. No sign-in is needed.
-2. Enter a short post label, the time in UTC and the total views shown for that post. Use the same label when checking again. The time field starts at the moment you opened the form. Check it before saving.
-3. Alternatively, choose **Import CSV** for one account. Prepare a small UTF-8 spreadsheet with exactly these three columns. A complete platform export needs to be reduced to this format first.
+2. Enter a short post label, the time in UTC and the total views shown for that post. Use the same label when checking again. The app fills in the current time when you save. For an earlier reading use **Past reading or spreadsheet**.
+3. Alternatively, choose **Past reading or spreadsheet → Import CSV** for one account. Prepare a small UTF-8 spreadsheet with exactly these three columns. A complete platform export needs to be reduced to this format first.
 
     ```csv
     post,utc,views
