@@ -14,6 +14,10 @@ To stop use, disable and remove Viral Coach Finder in Task Scheduler, remove vir
 
 For privacy requests during private review, contact the person who supplied this copy. A public contact is required before distribution.
 
+## Preview links
+
+Only **Show previews** or **Try two NASA videos** requests public video titles, channel names and thumbnails from YouTube for this screen. This uses YouTube's oEmbed service and image server. It sends only a reconstructed YouTube watch address for each video, without pasted tracking parameters. No API key or account is used. The app keeps this page in memory and does not save these previews to its database, search list or reports. The watch address can still reveal an unlisted video. Use public links only. Copy link places that address on your clipboard.
+
 ## My accounts
 
 Use a nickname if you prefer. This screen stores only platform names, handles or aliases, post labels, UTC times and total views in data/accounts.dpapi. The app encrypts this file with [Windows data protection](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) under the current sign-in. It refuses a plaintext fallback. This protection does not isolate data from other programs or assistants running with your Windows permissions. Keep the folder off shared or synced drives. Encryption here applies to the account file only. Ordinary preferences, receipts and the public YouTube cache are separate.

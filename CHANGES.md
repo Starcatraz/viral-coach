@@ -1,5 +1,10 @@
 # Changes
 
+## Windows desktop preview 0.4.1
+
+- Display a clickable YouTube address and a copy button beside the thumbnail on ranked results.
+- Preview up to five public YouTube links without a key, including two optional NASA examples.
+
 ## Windows desktop preview 0.4
 
 - Start with a single topic or an illustrated suggestion. Browser searches use the first topic and in-app picks use the whole list.

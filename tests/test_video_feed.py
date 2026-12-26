@@ -93,3 +93,45 @@ class Feed(unittest.TestCase):
             data = feed.preview("mock", cfg, rules, ["en"], NOW)
             self.assertEqual(len(data["cards"]), 6)
             self.assertEqual(len(run.simulate(cfg)[0]), 1)
+
+    def test_link_preview_canonicalizes_and_drops_tracking(self):
+        ident = "AbCdEfGhI_1"
+        for link in (
+            "https://www.youtube.com/watch?v=" + ident + "&list=drop",
+            "https://youtu.be/" + ident + "?si=ignore",
+            "https://youtube.com/shorts/" + ident + "?feature=share",
+            "https://m.youtube.com/watch?v=" + ident,
+        ):
+            self.assertEqual(feed.public_id(link), ident)
+        for link in (
+            "http://youtu.be/" + ident,
+            "https://youtu.be.evil.example/" + ident,
+            "https://example.com@www.youtube.com/watch?v=" + ident,
+            "https://www.youtube.com/watch?v=" + ident + "&v=" + ident,
+            "https://youtu.be/bad",
+            "file:///watch?v=" + ident,
+        ):
+            self.assertEqual(feed.public_id(link), "")
+
+    def test_public_card_has_no_secrets_or_untrusted_html(self):
+        vid = "AbCdEfGhI_1"
+        metadata = {
+            "thumbnail_url": "https://example.com/elsewhere.jpg",
+            "title": "A test",
+            "author_name": "Creator",
+            "html": "<script>untrusted</script>",
+        }
+        with (
+            patch("sources.connection.request", return_value=metadata) as request,
+            patch("video_feed.poster", return_value=None) as poster,
+            patch("sources.connection.credentials", side_effect=AssertionError),
+        ):
+            row, photo = feed.public_card(vid)
+            self.assertIsNone(photo)
+            self.assertEqual(row, dict(title="A test", channel="Creator", url=feed.watch_url(vid)))
+            self.assertEqual(len(request.call_args.args), 1)
+            self.assertIn("https://www.youtube.com/oembed?", request.call_args.args[0])
+            self.assertNotIn("example.com", str(poster.call_args_list))
+            with self.assertRaises(ValueError):
+                feed.public_card("bad")
+            request.assert_called_once()

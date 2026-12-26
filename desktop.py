@@ -11,6 +11,7 @@ import webbrowser
 from datetime import datetime
 from tkinter import font, messagebox, simpledialog
 
+import link_preview
 import run
 import widgets
 import workspace as ws
@@ -162,6 +163,7 @@ class App:
         {
             "Finder": self.finder,
             "Video search": self.discovery.show,
+            "Preview links": lambda: link_preview.LinkPage(self),
             "Message": self.preview,
             "AI handoff": self.ai,
             "Settings": self.preferences,
@@ -283,7 +285,8 @@ class App:
                 details.pack_forget()
             else:
                 details.pack(fill="x")
-                row.after_idle(lambda: widgets.reveal_section(row))
+                if row.winfo_ismapped():
+                    widgets.reveal_section(row)
 
         why = button(content, f"Why #{item['position']}", toggle)
         why.configure(padx=10, pady=6, fg=GOLD)
@@ -328,7 +331,8 @@ class App:
                 details.pack_forget()
             else:
                 details.pack(fill="x")
-                row.after_idle(lambda: widgets.reveal_section(row))
+                if row.winfo_ismapped():
+                    widgets.reveal_section(row)
 
         title = button(right, item["title"], toggle, flat=True)
         title.config(padx=0, pady=0, font=(widgets.FACE, -17, "bold"), justify="left")
@@ -345,6 +349,10 @@ class App:
         bar.pack(fill="x")
         button(bar, f"Why #{item['position']}", toggle).pack(side="right")
         paragraph(bar, f"{item['views']:,} views   /   {item['keyword']}", GOLD, 15, pady=7)
+        link_preview.visible_link(right, item["url"])
+        actions = frame(right)
+        actions.pack(fill="x")
+        link_preview.copy_button(actions, item["url"])
 
     def accounts(self):
         from account_ui import AccountsPage
@@ -439,18 +447,8 @@ class App:
             "Compare the times between readings. The ranking does not predict future growth.", MUTED
         )
         url = item["url"]
-        if url and url == watch_url(url.rsplit("=", 1)[-1]):
-
-            def copy_link():
-                try:
-                    self.root.clipboard_clear()
-                    self.root.clipboard_append(url)
-                    copy.config(text="Link copied")
-                except tk.TclError:
-                    copy.config(text="Copy failed")
-
-            copy = button(actions, "Copy link", copy_link)
-            copy.pack(side="left", padx=(0, 10))
+        if self.page != "Video search":
+            link_preview.copy_button(actions, url)
         alt = rival and rival["url"]
         if alt and alt == watch_url(alt.rsplit("=", 1)[-1]):
             button(actions, "Watch alternative", lambda: webbrowser.open(alt)).pack(side="left")

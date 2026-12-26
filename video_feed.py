@@ -28,7 +28,7 @@ def image_url(vid, url):
     )
 
 
-def poster(vid, url):
+def poster(vid, url, size=(176, 99)):
     """Read only a small YouTube JPEG for the exact video. No API key or disk cache."""
     from PIL import Image
 
@@ -44,7 +44,7 @@ def poster(vid, url):
     with Image.open(io.BytesIO(data), formats=["JPEG"]) as img:
         if img.width > 1280 or img.height > 720:
             return None
-        img.thumbnail((176, 99))
+        img.thumbnail(size)
         return img.convert("RGB")
 
 
@@ -88,3 +88,51 @@ def preview(key, cfg, rules, languages, now=None):
             hits=reader.hits,
             usage=db.usage(now)[:2],
         )
+
+
+def public_id(link):
+    """Accept only known YouTube link shapes. Never request a supplied URL."""
+    from urllib.parse import parse_qs, urlsplit
+
+    try:
+        parts = urlsplit(link.strip())
+        if parts.scheme != "https" or len(link) > 2048:
+            return ""
+        host = parts.netloc.lower()
+        path = parts.path.rstrip("/")
+        if host == "youtu.be":
+            vid = path[1:]
+        elif host in ("youtube.com", "www.youtube.com", "m.youtube.com"):
+            if path == "/watch":
+                ids = parse_qs(parts.query, max_num_fields=40, keep_blank_values=True).get("v", [])
+                vid = ids[0] if len(ids) == 1 else ""
+            elif path.startswith("/shorts/"):
+                vid = path[len("/shorts/") :]
+            else:
+                return ""
+        else:
+            return ""
+        return vid if watch_url(vid) else ""
+    except (ValueError, AttributeError):
+        return ""
+
+
+def public_card(vid):
+    """One opt-in oEmbed request. Ignore player HTML and never forward tracking parameters."""
+    from urllib.parse import urlencode
+
+    from sources.connection import request
+
+    url = watch_url(vid)
+    if not url:
+        raise ValueError("Invalid YouTube ID")
+    obj = request("https://www.youtube.com/oembed?" + urlencode({"url": url, "format": "json"}))
+    row = dict(title=clean(obj["title"], 160), channel=clean(obj["author_name"], 64), url=url)
+    img = None
+    image = image_url(vid, obj.get("thumbnail_url"))
+    if image:
+        try:
+            img = poster(vid, image, (208, 156))
+        except (OSError, ValueError, ImportError):
+            pass
+    return row, img

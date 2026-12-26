@@ -175,8 +175,9 @@ class Discovery:
         links = w.frame(a.body)
         links.pack(fill="x", pady=(0, 10))
         w.button(links, "Edit search", lambda: a.show("Settings")).pack(side="left")
+        w.button(links, "Preview links", lambda: a.show("Preview links")).pack(side="left", padx=8)
         w.button(links, "Try demo", lambda: a.show("Finder"), flat=True).pack(side="left")
-        w.button(links, "Ask an AI", lambda: a.show("AI handoff"), flat=True).pack(side="right")
+
         more = w.disclosure(a.body, "How do ranked picks work?", compact=True)
         w.paragraph(
             more,

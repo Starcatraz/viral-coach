@@ -6,12 +6,13 @@ A Windows desktop app for finding short YouTube videos worth studying. Review up
 
 ## Start with the Windows installer
 
-Run **Viral-Coach-Setup-0.4.exe** on 64-bit Windows. This private build is unsigned. Check that it came from someone you trust. It includes Python and adds desktop and Start menu shortcuts. Uninstall through Windows Installed apps. Local data remains under %LOCALAPPDATA%/ViralCoach/data. The source ZIP and installed app use separate settings.
+Run **Viral-Coach-Setup-0.4.1.exe** on 64-bit Windows. This private build is unsigned. Check that it came from someone you trust. It includes Python and adds desktop and Start menu shortcuts. Uninstall through Windows Installed apps. Local data remains under %LOCALAPPDATA%/ViralCoach/data. The source ZIP and installed app use separate settings.
 
 1. In **Explore**, type any topic or choose an illustrated suggestion. **Open YouTube** opens the first phrase in your browser. No key needed.
-2. For a shortlist in the app, use **Find videos**. This uses all the phrases in the box. Open **How do ranked picks work?** for privacy information and [YouTube key setup](https://developers.google.com/youtube/v3/getting-started). Restrict the key to YouTube Data API v3. Enter it only in the app. Choose **Forget key** or close the app when finished.
-3. Select a thumbnail to watch on YouTube. **Why** explains a pick. **Counts and timing** shows the underlying readings and, after two or more observations, a chart. These are total views, not a forecast. **Offline demo** always uses five fictional examples. Try **Why #5**.
-4. To get help, choose **Ask an AI**. Pick **See question**, then **Copy question** to paste into your assistant. Questions exclude your topics and account details. **Preview report for technical help** opens the separate diagnostic.
+2. For a thumbnail and watch link without a key, choose **Preview links**. Paste up to five public YouTube links and select **Show previews**, or choose **Try two NASA videos**. These are examples, separate from the ranking.
+3. For a shortlist in the app, use **Find videos**. This uses all the phrases in the box. Open **How do ranked picks work?** for privacy information and [YouTube key setup](https://developers.google.com/youtube/v3/getting-started). Restrict the key to YouTube Data API v3. Enter it only in the app. Choose **Forget key** or close the app when finished.
+4. Select a thumbnail or the watch link to open YouTube. Use **Copy link** to share the address. **Why** explains a pick. **Counts and timing** shows the underlying readings and, after two or more observations, a chart. These are total views, not a forecast. **Offline demo** always uses five fictional examples. Try **Why #5**.
+5. To get help, choose **Ask an AI**. Pick **See question**, then **Copy question** to paste into your assistant. Questions exclude your topics and account details. **Preview report for technical help** opens the separate diagnostic.
 
 <details>
 <summary>Save a topic, adjust search limits or check earlier picks</summary>
