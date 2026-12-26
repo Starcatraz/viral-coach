@@ -2,17 +2,28 @@
 
 A Windows desktop app for finding short YouTube videos worth studying. Review up to 20 live picks, see the words they matched and compare each video's reported views with up to five earlier uploads from the same channel. Optional Telegram delivery is separate from the desktop app.
 
-**Private review build.** Start with the offline example. No account, extra package or network connection is needed for it. You can track your own posts on any platform with local entries and CSV imports. Automatic social account sync is outside this version.
+**[Download Viral Coach for Windows (64-bit)](https://github.com/Starcatraz/viral-coach/releases/download/v0.4.2/Viral-Coach-Setup-0.4.2.exe)** · [Release notes and checksum](https://github.com/Starcatraz/viral-coach/releases/tag/v0.4.2) · [MIT license](LICENSE)
+
+Start with **Explore → Preview links → Try two NASA videos** to see real videos without a key. **Offline demo** uses fictional examples. Track your own posts on any platform through local entries and CSV imports. Automatic discovery covers YouTube only.
 
 ## Start with the Windows installer
 
-Run **Viral-Coach-Setup-0.4.1.exe** on 64-bit Windows. This private build is unsigned. Check that it came from someone you trust. It includes Python and adds desktop and Start menu shortcuts. Uninstall through Windows Installed apps. Local data remains under %LOCALAPPDATA%/ViralCoach/data. The source ZIP and installed app use separate settings.
+Run **Viral-Coach-Setup-0.4.2.exe** on 64-bit Windows. This early release is unsigned, so Windows may show a warning. Check the download source and checksum before running it. The installer includes Python and adds desktop and Start menu shortcuts. Uninstall through Windows Installed apps. Local data remains under %LOCALAPPDATA%/ViralCoach/data. The source ZIP and installed app use separate settings.
 
 1. In **Explore**, type any topic or choose an illustrated suggestion. **Open YouTube** opens the first phrase in your browser. No key needed.
 2. For a thumbnail and watch link without a key, choose **Preview links**. Paste up to five public YouTube links and select **Show previews**, or choose **Try two NASA videos**. These are examples, separate from the ranking.
-3. For a shortlist in the app, use **Find videos**. This uses all the phrases in the box. Open **How do ranked picks work?** for privacy information and [YouTube key setup](https://developers.google.com/youtube/v3/getting-started). Restrict the key to YouTube Data API v3. Enter it only in the app. Choose **Forget key** or close the app when finished.
+3. For a shortlist in the app, open **Setup & costs**. Enable [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) in a Google Cloud project. In the same project's [Credentials](https://console.cloud.google.com/apis/credentials), create an API key and restrict it to YouTube Data API v3. Choose **Back to search → Find videos**. Enter the key only in the app, review the terms and select **Agree & search**. Choose **Forget key** or close the app when finished.
 4. Select a thumbnail or the watch link to open YouTube. Use **Copy link** to share the address. **Why** explains a pick. **Counts and timing** shows the underlying readings and, after two or more observations, a chart. These are total views, not a forecast. **Offline demo** always uses five fictional examples. Try **Why #5**.
 5. To get help, choose **Ask an AI**. Pick **See question**, then **Copy question** to paste into your assistant. Questions exclude your topics and account details. **Preview report for technical help** opens the separate diagnostic.
+
+Viral Coach is free. [Google’s default allowance](https://developers.google.com/youtube/data/determine_quota_cost) is 100 search requests per project per day. The app limits itself to 30. Three phrases can use three requests in a single search. Limits reset at midnight Pacific time.
+
+<details>
+<summary>See the in-app setup guide</summary>
+
+![The Google project, key and search steps in Viral Coach](docs/setup.png)
+
+</details>
 
 <details>
 <summary>Save a topic, adjust search limits or check earlier picks</summary>
@@ -26,6 +37,8 @@ Choose **Refresh picks** after a few hours. **Earlier picks** shows the first co
 </details>
 
 ## Try the source ZIP
+
+In the source version, **Video search** opens Explore and **AI handoff** opens Ask an AI. For thumbnails and live search on Windows, install Pillow and tzdata in the Python environment running the app. The Windows installer already includes both.
 
 1. Extract the entire ZIP into a writable folder. Double-click **Start Viral Coach.cmd**. Leave the console window open. You need Python 3.12 or newer with Tcl/Tk. If necessary, use the [Windows Python installer](https://www.python.org/downloads/windows/).
 2. Select **Run demo**. With the shipped filters you should see **Demo passed**, five fictional picks and one simulated delivery across two starts. The date belongs to your last explicit check.

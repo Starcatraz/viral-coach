@@ -163,6 +163,7 @@ class App:
         {
             "Finder": self.finder,
             "Video search": self.discovery.show,
+            "YouTube setup": self.discovery.setup_guide,
             "Preview links": lambda: link_preview.LinkPage(self),
             "Message": self.preview,
             "AI handoff": self.ai,
@@ -1038,7 +1039,7 @@ if __name__ == "__main__":
     if os.environ.get("VC_WINDOW_CHECK") == "1":
         root.withdraw()
         app = App(root)
-        for screen in app.navigation:
+        for screen in (*app.navigation, "YouTube setup"):
             app.show(screen, True)
             root.update_idletasks()
         root.destroy()

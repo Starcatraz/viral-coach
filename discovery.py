@@ -80,6 +80,7 @@ class Discovery:
         header = w.frame(a.body)
         header.pack(fill="x", pady=(0, 7))
         w.label(header, "DISCOVER", 12, w.LILAC, True).pack(side="left")
+        w.button(header, "Setup & costs", self.open_guide, flat=True).pack(side="right")
         if self.key:
             w.button(header, "Forget key", self.forget, flat=True).pack(side="right")
         w.label(a.body, "What would you like to explore?", 29, w.TEXT, True).pack(
@@ -122,6 +123,10 @@ class Discovery:
                 webbrowser.open(
                     "https://www.youtube.com/results?" + urlencode({"search_query": terms[0]})
                 )
+                hint.config(
+                    text="Back from YouTube? Paste a video in Preview links, or choose Find videos for ranked picks.",
+                    fg=w.GOLD,
+                )
 
         w.button(bar, "Open YouTube", browse, primary=True).pack(side="right", padx=(12, 0))
         entry.pack(fill="x", ipady=8)
@@ -131,9 +136,9 @@ class Discovery:
         def update(*_):
             multiple = "," in self.topic.get()
             hint.config(
-                text="YouTube opens the first phrase. Ranked picks use the full list."
+                text="Open YouTube searches the first phrase in your browser. Find videos uses the list here."
                 if multiple
-                else "Try “easy weeknight dinners”. Opens YouTube in your browser.",
+                else "Open YouTube searches in your browser. Find videos shows picks here.",
                 fg=w.MUTED,
             )
 
@@ -165,7 +170,7 @@ class Discovery:
         w.paragraph(
             panel,
             f"Compare up to {cfg.get('preview_items', 5)} videos here. "
-            + ("Connected for this session." if self.key else "Requires a YouTube API key."),
+            + ("Connected for this session." if self.key else "Needs a free YouTube API key."),
             w.SOFT,
             14,
             pady=(4, 0),
@@ -192,15 +197,108 @@ class Discovery:
             w.SOFT,
             15,
         )
-        w.button(
-            more,
-            "Get a key ↗",
-            lambda: webbrowser.open("https://developers.google.com/youtube/v3/getting-started"),
-        ).pack(side="left", pady=8)
+        w.button(more, "YouTube setup guide", self.open_guide).pack(side="left", pady=8)
         w.button(more, "Privacy & terms", lambda: a.document("PRIVACY.md"), flat=True).pack(
             side="left"
         )
         entry.focus_set()
+
+    def open_guide(self):
+        self.app.show("YouTube setup")
+
+    def setup_guide(self):
+        a = self.app
+        a.title(
+            "EXPLORE   /   SETUP",
+            "Find videos for free",
+            "Open YouTube searches in your browser. Nothing comes back automatically. "
+            "For ranked picks inside Viral Coach, set up a free Google key once.",
+            ("Back to search", self.show_again),
+        )
+
+        def step(title, text, link=None, url=None):
+            box = w.inset(w.card(a.body), 16, 12)
+            w.label(box, title, 17, w.TEXT, True).pack(anchor="w")
+            w.paragraph(box, text, pady=(4, 0))
+            if link:
+                w.button(box, link, lambda: webbrowser.open(url)).pack(anchor="w", pady=(8, 0))
+
+        step(
+            "1    Enable YouTube Data API v3",
+            "Sign in to Google Cloud. Select a project at the top or create one. "
+            "Choose Enable. If you see Manage, the API is already on.",
+            "Enable YouTube API ↗",
+            "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+        )
+        step(
+            "2    Create and restrict your key",
+            "In the same project, choose Create credentials → API key. Open the key’s settings. "
+            "Under API restrictions, choose Restrict key → YouTube Data API v3, then Save. "
+            "Copy the key privately. Keep it out of screenshots and AI chats.",
+            "Open Credentials ↗",
+            "https://console.cloud.google.com/apis/credentials",
+        )
+        step(
+            "3    Return here and search",
+            "Choose Back to search. Enter a topic or separate phrases with commas. "
+            "Choose Find videos, paste the key and review the terms. Select Agree & search to continue. "
+            "You’ll need the key again after closing the app or choosing Forget key.",
+        )
+
+        def help_section(title, text):
+            box = w.disclosure(a.body, title)
+            w.paragraph(box, text)
+            return box
+
+        free = help_section(
+            "Can I try it without a key?",
+            "Choose Preview links and paste up to five public YouTube addresses, then Show previews. "
+            "Try two NASA videos loads real examples. These previews are unranked. "
+            "Try demo uses fictional examples offline.",
+        )
+        w.button(free, "Preview links", lambda: a.show("Preview links")).pack(anchor="w", pady=6)
+        costs = help_section(
+            "What does it cost? How many searches can I run?",
+            "Viral Coach has no subscription. YouTube Data API searches are free within daily limits. "
+            "Google normally allows 100 search requests per project per day. Viral Coach uses up to 30 "
+            "and checks up to 50 new channels daily. Three phrases can use three searches. Refreshes count too. "
+            "Limits reset at midnight Pacific time. Reaching the limit stops new searches without an extra charge. "
+            "Choose Edit search → Search limits to adjust results per phrase and the number of picks.",
+        )
+        w.button(
+            costs,
+            "Check Google’s limits ↗",
+            lambda: webbrowser.open(
+                "https://developers.google.com/youtube/data/determine_quota_cost"
+            ),
+        ).pack(anchor="w", pady=6)
+        help_section(
+            "What makes a video a pick?",
+            "The app checks uploads up to three minutes long that match your words and filters. "
+            "It ranks by reported views, one pick per channel. This cannot predict a viral hit. "
+            "Open a thumbnail to watch. Expand Why to compare. Use Refresh picks in a later hour "
+            "and check Counts and timing to see how views changed.",
+        )
+        help_section(
+            "Search failed or no videos appeared?",
+            "Check your connection, the complete key, its project and the API restriction. "
+            "If you reached the daily limit, try again tomorrow. For zero matches, try a broader phrase "
+            "or lower minimum views in Edit search. For more help, open "
+            + ("Ask an AI" if run.BUNDLED else "AI handoff")
+            + " and review the technical report before sharing it. Never share the key or data folder.",
+        )
+        privacy = help_section(
+            "What stays on my PC?",
+            "Viral Coach holds the search key in memory during this session. Searching sends the key "
+            "and terms to Google and loads YouTube thumbnails. Saved searches and viewing statistics "
+            "stay local. My accounts tracks posts you enter or import, without social sign-ins.",
+        )
+        w.button(privacy, "Privacy & terms", lambda: a.document("PRIVACY.md")).pack(
+            anchor="w", pady=6
+        )
+        w.button(a.body, "Return to my topic", self.show_again, primary=True).pack(
+            anchor="w", pady=8
+        )
 
     def for_topic(self, config, terms):
         cfg = config["finder"]
@@ -337,12 +435,12 @@ class Discovery:
         )
         key.pack(fill="x", ipady=8)
         key.focus_set()
-        w.button(
-            panel,
-            "Get a key from Google ↗",
-            lambda: webbrowser.open("https://developers.google.com/youtube/v3/getting-started"),
-            flat=True,
-        ).pack(anchor="w")
+
+        def guide():
+            popup.destroy()
+            self.open_guide()
+
+        w.button(panel, "How do I get a free key?", guide, flat=True).pack(anchor="w")
         w.paragraph(
             panel,
             "Search sends keywords to YouTube, uses quota and loads thumbnails. Public counts stay on this PC for up to 29 days between cleanups. By continuing you agree to the YouTube Terms of Service.",

@@ -25,6 +25,7 @@ def icon(path):
 def licenses(destination):
     base = Path(sys.base_prefix)
     destination.mkdir(exist_ok=True)
+    shutil.copyfile(SOURCE / "LICENSE", destination / "Viral-Coach.txt")
     shutil.copyfile(base / "LICENSE.txt", destination / "Python.txt")
     shutil.copyfile(base / "tcl/tk8.6/license.terms", destination / "Tk.txt")
     for pkg in ("Pillow", "tzdata", "PyInstaller"):

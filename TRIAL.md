@@ -1,4 +1,4 @@
-# Private review checklist
+# Testing Viral Coach
 
 ## First run
 
@@ -28,9 +28,9 @@ These projects were references. No third-party project code or assets were impor
 
 For owner-supplied observations, record comparable post ages, for example 6, 12 and 24 hours. Compare the early change in pace with total views at 12 hours, then check which approach picks more of the posts gaining the most views from hour 12 to 24. Keep later posts separate from those used to choose the rule. Report missing readings and compare within a platform. The public finder shows raw observations, with no new automatic predictions or rate-based ranking.
 
-## Outstanding before a public release
+## Live checks still needed
 
-- Select an open-source license and a public support contact. Review the scope of API access, storing or sharing results in Telegram, policy disclosures, retention while offline and deployment of user-supplied API keys against the current provider terms. Do not treat this private review as platform approval.
+- Review the scope of API access, sharing results in Telegram, policy disclosures, retention while offline and deployment of user-supplied API keys against the current provider terms before operating a service. Publication does not imply platform approval.
 - On an owner-authorized Windows PC, verify setup, credential storage, preview, five source links and private chat identity. Verify real message delivery over seven mornings and actual costs below 1,000 ordinary units per day. The [quota table](https://developers.google.com/youtube/v3/determine_quota_cost) counts searches separately.
 - Check Task Scheduler sign-in, time changes and catch-up with the owner's permission. The automated test suite uses synthetic inputs.
 - Keep scoring disabled pending [explicit approval](https://developers.google.com/youtube/terms/derived-metrics-policy). The weekly coach requires a separate product decision.

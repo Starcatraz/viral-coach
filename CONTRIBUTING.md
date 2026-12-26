@@ -1,12 +1,12 @@
 # Reviewing changes
 
-This is a private review build. Public licensing and distribution are pending. No public reuse permission has been granted.
+Viral Coach is available under the [MIT license](LICENSE). For help, [open an issue](https://github.com/Starcatraz/viral-coach/issues) with your version and steps using fictional data. Keep account details, keys, local files and personal screenshots private.
 
 Use Python 3.12+ with Tk on Windows. Run the demo without third-party packages. The full test suite needs tzdata on Windows. It does not need credentials, connected services or an actual Telegram chat. Use a fresh extraction and a separate test environment.
 
     py -3.12 -m venv .venv
     $python = '.\.venv\Scripts\python.exe'
-    & $python -m pip install tzdata
+    & $python -m pip install tzdata Pillow
     & $python -B -m unittest discover -s tests -v
     & $python -B run.py demo --json
     & '.\Start Viral Coach.cmd' --window-check

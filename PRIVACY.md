@@ -1,4 +1,4 @@
-# Privacy and terms for private review
+# Privacy and terms
 
 The offline example uses fictional data. A manual check saves its UTC time, result, counts and no-send flag in data/last-demo.json. Personal filters, saved searches and previous settings copies stay in data/ until removed. AI handoff copies the displayed status only when requested. Clipboard history may retain that text. No AI service is contacted.
 
@@ -12,7 +12,7 @@ For optional command-line delivery in the source version, Windows Credential Man
 
 To stop use, disable and remove Viral Coach Finder in Task Scheduler, remove viral-coach entries in Credential Manager, clear the private chat and remove the local folder and backups. Revoke the key and bot token with the providers. Review [Google account permissions](https://security.google.com/settings/security/permissions) separately. Removing local data also removes duplicate protection.
 
-For privacy requests during private review, contact the person who supplied this copy. A public contact is required before distribution.
+For general privacy questions, [contact the maintainers through GitHub Issues](https://github.com/Starcatraz/viral-coach/issues). Issues are public. Keep keys, reports, personal data and working files out of them. The maintainers cannot access or delete records on your PC.
 
 ## Preview links
 

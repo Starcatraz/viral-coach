@@ -1,5 +1,11 @@
 # Changes
 
+## Windows 0.4.2
+
+- Open Setup & costs from Explore or the key prompt. Follow three steps to set up Google access, then return to the same topic.
+- See the next step after a browser search. Expand answers on free previews, search limits, ranking, privacy and troubleshooting.
+- Publish source and Windows installer under MIT. Bundled dependencies retain their own licenses.
+
 ## Windows desktop preview 0.4.1
 
 - Display a clickable YouTube address and a copy button beside the thumbnail on ranked results.

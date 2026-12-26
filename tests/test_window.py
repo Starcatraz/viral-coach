@@ -195,6 +195,41 @@ class Window(unittest.TestCase):
             self.assertEqual(accounts.Vault(folder).items, [])
             network.assert_not_called()
 
+    def test_setup_guide_is_local_and_preserves_topic(self):
+        def walk(parent):
+            for widget in parent.winfo_children():
+                yield widget
+                yield from walk(widget)
+
+        def click(text):
+            buttons = (b for b in walk(self.root) if isinstance(b, tk.Button))
+            button = next((b for b in buttons if b["text"] == text), None)
+            self.assertIsNotNone(button, text)
+            button.invoke()
+            self.root.update()
+
+        with patch("webbrowser.open") as browser, patch("video_feed.preview") as search:
+            self.app.show("Video search")
+            self.app.discovery.topic.set("painting, clay")
+            click("Setup & costs")
+            browser.assert_not_called()
+            click("Enable YouTube API ↗")
+            browser.assert_called_once_with(
+                "https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+            )
+            click("Open Credentials ↗")
+            browser.assert_called_with("https://console.cloud.google.com/apis/credentials")
+            click("Back to search")
+            click("Find videos")
+            click("How do I get a free key?")
+            self.assertFalse(any(isinstance(w, tk.Toplevel) for w in walk(self.root)))
+            self.assertEqual(self.app.page, "YouTube setup")
+            click("Back to search")
+            self.assertEqual(self.app.discovery.topic.get(), "painting, clay")
+            self.assertEqual(browser.call_count, 2)
+            self.assertFalse(self.app.discovery.key)
+            search.assert_not_called()
+
     def test_installed_navigation_and_user_keywords(self):
         def walk(parent):
             for w in parent.winfo_children():
