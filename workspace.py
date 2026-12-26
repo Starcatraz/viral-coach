@@ -161,7 +161,12 @@ def offline(command, machine):
     return int(not state["settings_valid"] or bool(trial and (trial.issue or not trial.saved)))
 
 
+EXTRA = {"preview_items": 5, "keyword_hits": 50, "uploads_per_channel": 20, "keywords": []}
 BOUNDS = {
+    "preview_items": (1, 20),
+    "keyword_hits": (1, 50),
+    "uploads_per_channel": (10, 50),
+    "searches_per_day": (0, 30),
     "items": (1, 5),
     "look_back_days": (1, 28),
     "min_views": (0, 10**12),
@@ -193,6 +198,10 @@ def prepared(original, values):
             if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", raw):
                 raise SettingsError("Use a 24-hour time such as 08:00.")
             value = raw
+        elif key == "keywords":
+            value = keyword_list(raw)
+            if value == examples(finder):
+                value = []
         elif key in BOUNDS:
             low, high = BOUNDS[key]
             if not re.fullmatch("[0-9]{1,13}", raw) or not low <= int(raw) <= high:
@@ -208,7 +217,7 @@ def prepared(original, values):
         else:
             raise SettingsError("Unsupported field.")
         dest = finder if section == "finder" else finder["topics"]
-        if dest[name] == value:
+        if dest.get(name, EXTRA.get(name)) == value:
             continue
         dest[name] = value
         encoded = json.dumps(value, ensure_ascii=False)
@@ -223,6 +232,13 @@ def prepared(original, values):
                 eol = line[len(line.rstrip("\r\n")) :]
                 lines[i] = f"{name} = {encoded}" + eol
                 count += 1
+        if count == 0 and name in EXTRA and name not in tomllib.loads(text)["finder"]:
+            place = next(
+                (i + 1 for i, line in enumerate(lines) if line.strip() == "[finder]"), None
+            )
+            if place is not None:
+                lines.insert(place, f"{name} = {encoded}\n")
+                count = 1
         if count != 1:
             raise SettingsError("Custom settings layout detected. No changes made.")
         text = "".join(lines)
@@ -237,10 +253,28 @@ def prepared(original, values):
     return text
 
 
+def keyword_list(raw):
+    seen = {}
+    for term in raw.split(","):
+        term = term.strip()
+        if not term:
+            continue
+        if not term.isprintable() or len(term) > 100 or "|" in term or term.startswith("-"):
+            raise SettingsError("Use plain keywords or phrases of up to 100 characters each.")
+        seen.setdefault(term.casefold(), term)
+    if not 1 <= len(seen) <= 100:
+        raise SettingsError("Enter 1–100 search terms separated by commas.")
+    return list(seen.values())
+
+
+def examples(finder):
+    return [term for terms in finder["topics"].values() for term in terms]
+
+
 def filters(finder):
     return {
-        **{k: str(finder[k]) for k in BOUNDS},
-        **{"topics." + name: ", ".join(words) for name, words in finder["topics"].items()},
+        **{k: str(finder.get(k, EXTRA.get(k))) for k in BOUNDS},
+        "keywords": ", ".join(finder.get("keywords") or examples(finder)),
     }
 
 
@@ -256,7 +290,7 @@ def searches():
             if not isinstance(values, dict) or not name or not name.isprintable() or len(name) > 40:
                 raise ValueError()
             if not all(
-                (k in BOUNDS or k.startswith("topics.")) and isinstance(v, str)
+                (k in BOUNDS or k == "keywords" or k.startswith("topics.")) and isinstance(v, str)
                 for k, v in values.items()
             ):
                 raise ValueError()

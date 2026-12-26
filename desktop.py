@@ -14,6 +14,7 @@ from tkinter import font, messagebox, simpledialog
 import run
 import widgets
 import workspace as ws
+from discovery import Discovery, watch_button
 from message import cards, watch_url
 from widgets import (
     BAD,
@@ -45,9 +46,12 @@ class App:
     def __init__(self, root):
 
         self.root = root
+        self.discovery = Discovery(self)
         if "Jost" in font.families(root):
             widgets.FACE = "Jost"
         root.title("Viral Coach")
+        if run.BUNDLED:
+            root.iconbitmap(str(run.ASSETS / "coach.ico"))
         root.configure(bg=BG)
         root.geometry(
             f"{min(1120, root.winfo_screenwidth() - 60)}x{min(790, root.winfo_screenheight() - 100)}"
@@ -84,9 +88,14 @@ class App:
         root.bind("<Prior>", lambda e: self.view.yview_scroll(-1, "pages"))
         root.bind("<Next>", lambda e: self.view.yview_scroll(1, "pages"))
         root.bind("<FocusIn>", self.reveal, add="+")
-        for i, name in enumerate(NAV, 1):
+        self.navigation = (
+            ("Video search", "Settings", "My accounts", "AI handoff", "Finder")
+            if run.BUNDLED
+            else NAV
+        )
+        for i, name in enumerate(self.navigation, 1):
             root.bind(f"<Control-Key-{i}>", lambda e, n=name: self.show(n))
-        root.bind("<Escape>", lambda e: self.show("Finder"))
+        root.bind("<Escape>", lambda e: self.show(self.navigation[0]))
         self.page = ""
         self.pending = False
         self.live_text = ""
@@ -106,7 +115,8 @@ class App:
                 "",
                 "Check settings.toml before running the demo.",
             )
-        self.show("Finder")
+        self.save_label = "Save search" if run.BUNDLED else "Save & run demo"
+        self.show("Video search" if run.BUNDLED else "Finder")
 
     def scrollbar(self, a, b):
         if float(a) <= 0 and float(b) >= 1:
@@ -131,13 +141,20 @@ class App:
         for parent in (self.menu, self.inner):
             for widget in parent.winfo_children():
                 widget.destroy()
-        for i, n in enumerate(NAV, 1):
+        for i, n in enumerate(self.navigation, 1):
             active = n == name or (n == "Finder" and name == "Message")
-            b = button(self.menu, n, lambda v=n: self.show(v), flat=True, active=active)
+            b = button(
+                self.menu,
+                "Offline demo" if n == "Finder" and run.BUNDLED else n,
+                lambda v=n: self.show(v),
+                flat=True,
+                active=active,
+            )
             b.pack(fill="x", pady=3)
         self.body = inset(self.inner, 30, 28)
         {
             "Finder": self.finder,
+            "Video search": self.discovery.show,
             "Message": self.preview,
             "AI handoff": self.ai,
             "Settings": self.preferences,
@@ -164,7 +181,7 @@ class App:
     def finder(self):
         self.title(
             "OFFLINE DEMO",
-            "Shorts finder",
+            "Video finder",
             "Explore fictional Shorts and test delivery without contacting YouTube or Telegram.",
             ("Run demo", self.trial),
         )
@@ -206,12 +223,15 @@ class App:
         row = frame(self.body)
         row.pack(fill="x", pady=(6, 12))
         label(row, "Sample picks", 21, TEXT, True).pack(side="left")
+        button(row, "Search YouTube", lambda: self.show("Video search"), primary=True).pack(
+            side="right", padx=(10, 0)
+        )
         if self.message:
             button(row, "Message preview", lambda: self.show("Message")).pack(side="right")
         if not self.picks and not self.issue:
             paragraph(
                 self.body,
-                "No picks match. Check your English terms, view minimum and subscriber range.",
+                "No fictional examples match. Your search is saved. Choose Search YouTube to look for real videos.",
             )
             button(self.body, "Adjust filters", lambda: self.show("Settings")).pack(
                 anchor="w", pady=10
@@ -220,7 +240,7 @@ class App:
             self.pick_row(item)
         paragraph(
             self.body,
-            "Select Why to compare each pick with the first video left out. Real links appear in Connections.",
+            "Select Why to compare each pick with the first video left out. Use Video search for real watch links.",
             MUTED,
             14,
             pady=(12, 0),
@@ -232,9 +252,12 @@ class App:
         row.pack(fill="x", pady=(0, 5))
         content = inset(row, 16, 11)
         topic = item["topic"]
+        url = item["url"]
+        if self.page == "Video search" and url and url == watch_url(url.rsplit("=", 1)[-1]):
+            self.video_row(content, row, item)
+            return
         icon = mark(content, topic)
         icon.pack(side="left", padx=(0, 14))
-        url = item["url"]
         if url and url == watch_url(url.rsplit("=", 1)[-1]):
             button(content, "YouTube", lambda: webbrowser.open(url)).pack(
                 side="right", padx=(12, 0)
@@ -285,6 +308,38 @@ class App:
             w.configure(cursor="hand2")
             w.bind("<Button-1>", lambda e: toggle())
 
+    def video_row(self, content, row, item):
+        watch_button(content, item, self.discovery)
+        right = frame(content)
+        right.pack(side="left", fill="x", expand=True)
+        details = frame(row, RAISED)
+        self.evidence(details, item)
+
+        def toggle():
+            if details.winfo_manager():
+                details.pack_forget()
+            else:
+                details.pack(fill="x")
+
+        title = button(right, item["title"], toggle, flat=True)
+        title.config(padx=0, pady=0, font=(widgets.FACE, -17, "bold"), justify="left")
+        title.pack(fill="x")
+        right.bind("<Configure>", lambda e: title.configure(wraplength=max(170, e.width - 12)))
+        paragraph(
+            right,
+            f"{item['channel']}   ·   {item['seconds']}s   ·   {item['posted']} UTC",
+            SOFT,
+            14,
+            pady=(4, 5),
+        )
+        bar = frame(right)
+        bar.pack(fill="x")
+        button(bar, f"Why #{item['position']}", toggle).pack(side="right")
+        paragraph(bar, f"{item['views']:,} views   /   {item['keyword']}", GOLD, 15, pady=7)
+        stats = [f"{item[k]:,} {k}" for k in ("likes", "comments") if item.get(k) is not None]
+        if stats:
+            paragraph(right, "    ·    ".join(stats), MUTED, 14)
+
     def accounts(self):
         from account_ui import AccountsPage
 
@@ -304,6 +359,21 @@ class App:
                     for stamp, count in readings
                 )
                 note(trace, GOOD)
+                if self.page == "Finder" and not row["url"] and len(readings) > 1:
+                    from accounts import speeds
+
+                    rates = speeds(
+                        {
+                            datetime.fromisoformat(stamp).strftime("%Y-%m-%d %H:%M"): count
+                            for stamp, count in readings
+                        }
+                    )
+                    note(
+                        "Demo pace   ·   "
+                        + "   →   ".join(f"{v:,.1f}" for v in rates)
+                        + " views per hour",
+                        LILAC,
+                    )
             if len(readings) < 2:
                 note("One reading cannot show growth. Preview again in a later hour.", MUTED)
 
@@ -322,6 +392,11 @@ class App:
         )
         history = "   /   ".join("unknown" if v is None else f"{v:,}" for v in item["previous"])
         note("Previous video views   ·   " + (history or "unavailable"), MUTED)
+        if item.get("related"):
+            note(
+                "Other channels matching this phrase   ·   " + "   /   ".join(item["related"]),
+                LILAC,
+            )
         if item["same_channel"] is not None:
             note(f"Another match on this channel had {item['same_channel']:,} views.")
         line(body)
@@ -423,20 +498,23 @@ class App:
             return
         self.filter_buttons()
         self.hint.config(
-            text="Saved locally. Choose Save & run demo to apply these filters.", fg=GOOD
+            text=f"Saved locally. Choose {self.save_label} to apply these filters.", fg=GOOD
         )
 
     def apply_filter(self, values):
+        old_terms = [v for k, v in values.items() if k.startswith("topics.")]
+        if old_terms and "keywords" not in values:
+            values = {**values, "keywords": ", ".join(old_terms)}
         for key, value in values.items():
             if key in self.fields and key != "send_at":
                 self.fields[key].set(value)
         self.hint.config(
-            text="Review your changes, then choose Save & run demo to apply them.", fg=GOLD
+            text=f"Review your changes, then choose {self.save_label} to apply them.", fg=GOLD
         )
         self.view.yview_moveto(0)
 
     def restore_defaults(self):
-        cfg = tomllib.loads((run.ROOT / "settings.toml").read_text(encoding="utf-8"))
+        cfg = tomllib.loads((run.ASSETS / "settings.toml").read_text(encoding="utf-8"))
         self.apply_filter(ws.filters(cfg["finder"]))
 
     def load_filter(self, name):
@@ -483,8 +561,8 @@ class App:
         self.title(
             "PREFERENCES",
             "Finder settings",
-            "These settings affect sample picks and future searches. Saving runs an offline check.",
-            ("Save & run demo", self.save),
+            "Choose any subject and set the search limits. Saving does not contact YouTube.",
+            (self.save_label, self.save),
         )
         try:
             groups = [
@@ -495,11 +573,15 @@ class App:
                 ("min_subscribers", "Minimum subscribers"),
                 ("max_subscribers", "Maximum subscribers"),
             ]
-            topics = [
-                ("topics." + t, t.upper() if t == "ai" else t.capitalize()) for t in cfg["topics"]
+            breadth = [
+                ("keyword_hits", "Results per keyword  (1–50)"),
+                ("uploads_per_channel", "Uploads per channel  (10–50)"),
+                ("searches_per_day", "Daily searches  (0–30)"),
             ]
-            self.initial = {k: str(cfg[k]) for k, _ in groups}
-            self.initial.update({k: ", ".join(cfg["topics"][k[7:]]) for k, _ in topics})
+            if run.BUNDLED:
+                groups = groups[2:]
+            breadth.append(("preview_items", "Live picks to show  (1–20)"))
+            self.initial = {**ws.filters(cfg), "send_at": cfg["send_at"]}
         except Exception:
             paragraph(
                 self.body,
@@ -531,36 +613,114 @@ class App:
             )
             entry.pack(fill="x", ipady=6)
             entry.bind("<Return>", lambda e: self.save())
+            return entry
 
+        panel = inset(card(self.body), 12, 10)
+        top = frame(panel)
+        top.pack(fill="x", padx=8)
+        label(top, "What should we look for?", 19, TEXT, True).pack(side="left")
+
+        def clear():
+            self.fields["keywords"].set("")
+            terms.focus_set()
+
+        button(top, "Start fresh", clear).pack(side="right")
+        label(panel, "Keywords or phrases, separated by commas", 14, SOFT, True).pack(
+            anchor="w", padx=8
+        )
+        value = self.fields["keywords"] = tk.StringVar(self.root, value=self.initial["keywords"])
+        terms = tk.Text(
+            panel,
+            height=3,
+            width=20,
+            wrap="word",
+            font=(widgets.FACE, -16),
+            bg=RAISED,
+            fg=TEXT,
+            insertbackground=GOLD,
+            bd=0,
+            padx=9,
+            pady=6,
+        )
+        terms.pack(fill="x", padx=8, pady=6)
+
+        def display(*_):
+            if terms.get("1.0", "end-1c") != value.get():
+                terms.delete("1.0", "end")
+                terms.insert("1.0", value.get())
+                terms.edit_modified(False)
+
+        def sync(event):
+            if terms.edit_modified():
+                terms.edit_modified(False)
+                value.set(terms.get("1.0", "end-1c").replace("\n", ", "))
+
+        display()
+        terms.bind("<<Modified>>", sync)
+        terms.bind("<Tab>", lambda e: (terms.tk_focusNext().focus_set(), "break")[1])
+        value.trace_add("write", display)
+        paragraph(
+            panel,
+            "Try pottery, wheel throwing, ceramics. A custom list replaces every example topic.",
+            MUTED,
+            14,
+            padx=8,
+        )
         self.filters_box = frame(self.body)
         self.filters_box.pack(fill="x", pady=(0, 12))
         self.filter_buttons()
+        label(self.body, "How wide should the search be?", 19, TEXT, True).pack(
+            anchor="w", pady=(0, 6)
+        )
+        grid = inset(card(self.body), 10, 10)
+        for i, (key, name) in enumerate(breadth):
+            field(grid, key, name, i, 2)
+        self.search_note = paragraph(self.body, "", LILAC, 14, pady=(0, 14))
+
+        def update_scope(*_):
+            try:
+                words = ws.keyword_list(self.fields["keywords"].get())
+                cap = int(self.fields["searches_per_day"].get())
+                hits = int(self.fields["keyword_hits"].get())
+                depth = int(self.fields["uploads_per_channel"].get())
+                if not (0 <= cap <= 30 and 1 <= hits <= 50 and 10 <= depth <= 50):
+                    raise ValueError
+                n = min(
+                    cap,
+                    len(words)
+                    * max(
+                        1, len(tomllib.loads(self.original.decode())["general"]["topics_languages"])
+                    ),
+                )
+                desc = (
+                    f"Up to {n * hits} search results per scan ({n} searches × {hits}), then up to {depth} recent uploads per channel. Duplicates and daily limits can reduce the total."
+                    if cap
+                    else "Discovery paused. Only saved or pinned channels will be checked."
+                )
+            except ValueError:
+                desc = "Enter your keywords and choose numbers in the ranges above."
+            self.search_note.config(text=desc)
+
+        for key in ("keywords", *(k for k, _ in breadth)):
+            self.fields[key].trace_add("write", update_scope)
+        update_scope()
+        label(self.body, "Which videos qualify?", 19, TEXT, True).pack(anchor="w", pady=(0, 6))
         grid = inset(card(self.body), 10, 10)
         for i, (key, name) in enumerate(groups):
             field(grid, key, name, i, 2)
-        label(self.body, "English search terms", 19, TEXT, True).pack(anchor="w")
-        paragraph(
-            self.body,
-            "Separate words or phrases with commas. Extra languages are configured in setup.",
-            MUTED,
-            14,
-            pady=(3, 10),
-        )
-        grid = inset(card(self.body), 10, 10)
-        for i, (key, name) in enumerate(topics):
-            field(grid, key, name, i, 1)
         self.warning = label(self.body, "", 14, BAD, True, wraplength=490)
         self.warning.pack(anchor="w")
         bar = frame(self.body)
         bar.pack(fill="x", pady=(6, 10))
-        button(bar, "Save & run demo", self.save, primary=True).pack(side="left")
+        button(bar, self.save_label, self.save, primary=True).pack(side="left")
         button(bar, "Discard edits", lambda: self.show("Settings", True)).pack(side="left", padx=10)
-        paragraph(
-            self.body,
-            "If you already scheduled the finder, update its daily trigger in Task Scheduler too.",
-            MUTED,
-            14,
-        )
+        if not run.BUNDLED:
+            paragraph(
+                self.body,
+                "If you already scheduled the finder, update its daily trigger in Task Scheduler too.",
+                MUTED,
+                14,
+            )
 
     def save(self):
         try:
@@ -577,7 +737,17 @@ class App:
             self.root.update_idletasks()
             self.view.yview_moveto(1)
             return
-        self.trial()
+        self.discovery.reset()
+        self.live_rows = []
+        self.live_text = ""
+        if run.BUNDLED:
+            self.picks, inbox, notes = run.simulate(run.settings()[0]["finder"])
+            self.message = inbox[0]
+            self.issue = " ".join(notes)
+            self.discovery.message = "Search saved. Choose Find videos to check YouTube."
+            self.show("Video search", True)
+        else:
+            self.trial()
 
     def connections(self):
         self.title(
@@ -715,7 +885,7 @@ class App:
         self.root.after(150, poll)
 
     def document(self, name):
-        text = (run.ROOT / name).read_text(encoding="utf-8")
+        text = (run.ASSETS / name).read_text(encoding="utf-8")
         popup = tk.Toplevel(self.root)
         popup.title(name)
         popup.geometry("740x580")
@@ -741,6 +911,18 @@ class App:
 
     def ai(self):
         self.handoff = ws.brief()
+        if run.BUNDLED:
+            snapshot = ws.snapshot()
+            self.handoff = (
+                "Viral Coach   /   Windows desktop\nExplain the offline check. Keep my account information private.\n\n"
+                + json.dumps(
+                    {
+                        k: snapshot[k]
+                        for k in ("schema", "settings_valid", "last_demo", "live_verified")
+                    },
+                    indent=2,
+                )
+            )
         self.title(
             "LOCAL REPORT",
             "AI handoff",
@@ -789,9 +971,12 @@ if __name__ == "__main__":
     if os.environ.get("VC_WINDOW_CHECK") == "1":
         root.withdraw()
         app = App(root)
-        root.update_idletasks()
+        for screen in app.navigation:
+            app.show(screen, True)
+            root.update_idletasks()
         root.destroy()
-        print("Finder window initialized.")
+        if sys.stdout:
+            print("Finder window initialized.")
         raise SystemExit(bool(app.issue))
     app = App(root)
     root.protocol(

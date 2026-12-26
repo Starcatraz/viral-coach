@@ -15,6 +15,9 @@ class Video:
     views: int | None
     source: str = "length_guess"
     description: str = ""
+    thumbnail: str = ""
+    likes: int | None = None
+    comments: int | None = None
 
 
 @dataclass
@@ -43,6 +46,8 @@ class Pick:
 
 
 def words(cfg, language):
+    if cfg.get("keywords"):
+        return {"custom": cfg["keywords"]}
     topics = cfg["topics"] if language == "en" else cfg.get("translations", {}).get(language, {})
     for name in cfg["topics"]:
         terms = topics.get(name)
@@ -58,7 +63,7 @@ def words(cfg, language):
 def queries(cfg, languages):
     """Take turns across topics and languages, even with uneven word lists."""
     vocab = {language: words(cfg, language) for language in languages}
-    order = [vocab[lang][name] for name in cfg["topics"] for lang in languages]
+    order = [vocab[lang][name] for name in next(iter(vocab.values()), {}) for lang in languages]
     return [
         (languages[i % len(languages)], word)
         for row in zip_longest(*order)
@@ -72,7 +77,7 @@ def match(video, channel, cfg):
     topics = words(cfg, channel.language)
     for field, text in (("title", video.title), ("description", video.description)):
         folded = text.casefold()
-        for name in cfg["topics"]:
+        for name in topics:
             for term in topics[name]:
                 keyword = term.strip()
                 pattern = r"(?<!\w)" + re.escape(keyword.casefold()) + r"(?!\w)"
@@ -90,6 +95,17 @@ def status(channel, existing, rules, cfg, now):
         return "blocked"
     if channel.id in rules["keep"]:
         return "kept"
+    if cfg.get("keywords"):
+        # A newly chosen subject should also find one-off uploads on mixed channels.
+        return (
+            "active"
+            if any(
+                now - timedelta(days=cfg["look_back_days"]) <= v.published <= now
+                and topic(v, channel, cfg)
+                for v in channel.videos
+            )
+            else "dropped"
+        )
     sample = channel.videos[:10]
     matches = sum(bool(topic(v, channel, cfg)) for v in sample)
     recent = sum(now - timedelta(days=30) < v.published <= now for v in channel.videos)

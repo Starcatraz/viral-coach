@@ -155,6 +155,32 @@ class AccountsPage:
             14,
             pady=(0, 12),
         )
+        tips = data.insights(p)
+        if tips["fastest_post"]:
+            winner = tips["fastest_post"]
+            box = w.inset(w.card(self.body), 14, 12)
+            w.label(
+                box, f"Fastest of {tips['compared']} posts   /   Post {winner}", 17, w.GOOD, True
+            ).pack(anchor="w")
+            ratio = tips["pace_vs_others"]
+            if ratio is not None:
+                w.paragraph(
+                    box, f"{ratio:g}× the median hourly pace of the other posts.", w.TEXT, 15
+                )
+            if winner in tips["accelerating"]:
+                w.paragraph(
+                    box,
+                    "The pace also increased. Check again in the same amount of time to see if it holds.",
+                    w.GOLD,
+                    14,
+                )
+            w.paragraph(
+                box,
+                "Uses each post’s latest interval of at least an hour. Timing and post ages can differ. Falling counts are excluded.",
+                w.MUTED,
+                14,
+                pady=(6, 0),
+            )
         for n, (post, series) in enumerate(p["posts"].items(), 1):
             box = w.inset(w.card(self.body), 14, 12)
             head = row(box)

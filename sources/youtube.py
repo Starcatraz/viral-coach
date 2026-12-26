@@ -54,7 +54,28 @@ def as_video(row, channel_id, now, source):
     if not isinstance(title, str) or not isinstance(description, str):
         raise ValueError("Invalid text")
     views = count(row.get("statistics", {}).get("viewCount"))
-    return Video(row["id"], title, published, duration, views, source, description)
+    thumbs = snippet.get("thumbnails") or {}
+    thumb = next(
+        (
+            thumbs[size].get("url", "")
+            for size in ("medium", "default", "high")
+            if isinstance(thumbs.get(size), dict)
+        ),
+        "",
+    )
+    stats = row.get("statistics", {})
+    return Video(
+        row["id"],
+        title,
+        published,
+        duration,
+        views,
+        source,
+        description,
+        thumb,
+        count(stats.get("likeCount")),
+        count(stats.get("commentCount")),
+    )
 
 
 class Reader:
@@ -62,6 +83,7 @@ class Reader:
         self.call, self.db, self.cfg, self.now = call, db, cfg, now
         self.clock = clock or (lambda: now)
         self.notes = []
+        self.reviewed = self.hits = 0
         self.unit_limit = min(2000, cfg["unit_stop"])
         self.failures = 0
         # Missing data cannot establish inactivity. Callers can preserve these
@@ -124,9 +146,11 @@ class Reader:
                         videoDuration="short",
                         q=word,
                         order="viewCount",
-                        publishedAfter=(self.now - timedelta(days=14)).isoformat(),
+                        publishedAfter=(
+                            self.now - timedelta(days=max(14, self.cfg["look_back_days"]))
+                        ).isoformat(),
                         relevanceLanguage=lang,
-                        maxResults=50,
+                        maxResults=self.cfg.get("keyword_hits", 50),
                     ),
                 )
             except Unavailable:
@@ -134,6 +158,8 @@ class Reader:
             if not isinstance(hits, list):
                 self._warn("YouTube discovery was interrupted.")
                 break
+            hits = hits[: self.cfg.get("keyword_hits", 50)]
+            self.hits += len(hits)
             for hit in hits:
                 try:
                     k = hit["snippet"]["channelId"]
@@ -181,7 +207,7 @@ class Reader:
 
     def _uploads(self, uploads):
         owners = {}
-        size = 50 if enabled(self.cfg, self.now) else 20
+        size = self.cfg.get("uploads_per_channel", 50 if enabled(self.cfg, self.now) else 20)
         for channel_id, playlist in uploads.items():
             rows = self._items(
                 "playlistItems", part="contentDetails", playlistId=playlist, maxResults=size
@@ -221,6 +247,7 @@ class Reader:
                         continue
                     owner = owners[vid]
                     video = as_video(row, owner, self.now, source)
+                    self.reviewed += 1
                     pending.remove(vid)
                     remaining[owner] -= 1
                     if not remaining[owner]:

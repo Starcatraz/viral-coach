@@ -199,6 +199,38 @@ def speeds(series):
     ]
 
 
+def insights(profile):
+    """Compare owner-supplied post counts only. Ignore declines and sub-hour noise."""
+    from statistics import median
+
+    latest = {}
+    faster = []
+    slower = []
+    for i, series in enumerate(profile["posts"].values(), 1):
+        rates = speeds(series)
+        gaps = intervals(series)
+        if not rates or gaps[-1] < 60 or rates[-1] < 0:
+            continue
+        latest[i] = rates[-1]
+        if len(rates) == 2 and gaps[0] >= 60 and rates[0] >= 0:
+            if rates[1] > rates[0]:
+                faster.append(i)
+            elif rates[1] < rates[0]:
+                slower.append(i)
+    winner = max(latest, key=latest.get) if latest else None
+    if winner and (not latest[winner] or list(latest.values()).count(latest[winner]) > 1):
+        winner = None
+    rest = [v for i, v in latest.items() if i != winner]
+    baseline = median(rest) if len(rest) >= 3 else None
+    return dict(
+        fastest_post=winner if len(latest) >= 2 else None,
+        compared=len(latest),
+        accelerating=faster,
+        slowing=slower,
+        pace_vs_others=round(latest[winner] / baseline, 2) if winner and baseline else None,
+    )
+
+
 def brief(profile):
     """Build from numeric fields only. Labels and absolute dates stay local."""
     posts = []
@@ -218,6 +250,7 @@ def brief(profile):
             order="oldest to latest",
             task="Compare views per hour within each post. Flag short intervals and declines. Suggest one next check. Do not predict virality.",
             posts=posts,
+            comparison=insights(profile),
         ),
         indent=2,
     )

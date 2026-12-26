@@ -1,5 +1,12 @@
 # Changes
 
+## Windows desktop preview 0.3
+
+- Add a per-user installer and desktop shortcut. Installed data is separate from the program.
+- Replace fixed categories in the editor with a general keyword list and saved search limits.
+- Add session-only YouTube search, thumbnail buttons, public engagement counts and timed follow-up. Browser search works without a key.
+- Add cross-post pace comparisons to private account reports.
+
 ## Private account and evidence review
 
 - Add an encrypted offline workspace for owner-entered social accounts, post readings, CSV imports and optional numeric AI reports.

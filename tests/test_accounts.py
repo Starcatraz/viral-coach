@@ -69,3 +69,15 @@ class Accounts(unittest.TestCase):
         vault.path.write_bytes(b"damaged")
         with self.assertRaises((OSError, a.Invalid)):
             a.Vault(self.folder)
+
+    def test_account_insights_use_real_intervals(self):
+        for key, views in [("A", 50), ("B", 60), ("C", 10), ("D", 300)]:
+            for h, v in [(9, 10), (10, 30), (11, 30 + views)]:
+                a.observe(self.profile, key, f"2025-03-01 {h:02}:00", str(v))
+        tips = a.insights(self.profile)
+        self.assertEqual(tips["fastest_post"], 4)
+        self.assertEqual(tips["pace_vs_others"], 6)
+        self.assertEqual(tips["accelerating"], [1, 2, 4])
+        self.assertEqual(tips["slowing"], [3])
+        self.assertEqual(json.loads(a.brief(self.profile))["comparison"], tips)
+        self.assertEqual(a.insights({"posts": {}})["fastest_post"], None)

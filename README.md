@@ -1,10 +1,20 @@
 # Viral Coach
 
-A Windows desktop app for finding short YouTube videos worth studying. Review up to five picks, see the words they matched and compare each video's reported views with up to five earlier uploads from the same channel. Optional Telegram delivery is separate from the desktop app.
+A Windows desktop app for finding short YouTube videos worth studying. Review up to 20 live picks, see the words they matched and compare each video's reported views with up to five earlier uploads from the same channel. Optional Telegram delivery is separate from the desktop app.
 
 **Private review build.** Start with the offline example. No account, extra package or network connection is needed for it. You can track your own posts on any platform with local entries and CSV imports. Automatic social account sync is outside this version.
 
-## Try it in a minute
+## Start with the Windows installer
+
+Open **Viral-Coach-Setup.exe** on 64-bit Windows. This private build is unsigned. Verify the file came from the person you trust. It installs for the current Windows user, adds desktop and Start menu shortcuts and includes Python. Use Windows Installed apps to uninstall. Your private files remain under %LOCALAPPDATA%/ViralCoach/data. The source ZIP and installer use separate settings and data.
+
+1. Open **Viral Coach → Edit search → Start fresh**. Type any phrases separated by commas, such as pottery, ceramics, wheel throwing. Choose **Save search**. A personal list replaces all four example topics. **Save filters as…** stores a reusable local copy. Loading one requires saving to apply.
+2. Under **How wide should the search be?** set results per keyword (1–50), recent uploads per channel (10–50), daily searches (0–30) and live picks (1–20). Three keywords at 15 results each can return up to 45 search hits. A hit identifies a channel whose other uploads are then checked. The actual video count can be higher or lower. The daily cap covers all searches combined. Zero stops new discovery and still checks tracked channels. Search stops after checking up to 50 new channels for the day.
+3. **Open YouTube** opens an ordinary browser search for the phrase shown. **Find videos** ranks actual uploads in the app and requires your own [YouTube Data API key](https://developers.google.com/youtube/v3/getting-started). Enable YouTube Data API v3, restrict the key to that service, review Privacy & terms, and enter it only in the app. No bot or social account login is needed. Use **Forget key** or close the window when finished.
+4. Click a thumbnail or **Play on YouTube** to watch in your browser. **Why** shows the matching term, earlier counts, other picks with the same phrase, and the best eligible channel outside the list when available. A video can be unavailable or restricted on YouTube. If an image is missing, use the play button.
+5. Use **Refresh picks** later. **Earlier picks** shows the first view count and any observed 24, 48 and 72 hour follow-ups from the most recent 100 picks. There is no background polling. Missing windows stay empty. **Offline demo** uses fictional examples and up to five picks. Choose **Reset filters** to restore the examples.
+
+## Try the source ZIP
 
 1. Extract the entire ZIP into a writable folder. Double-click **Start Viral Coach.cmd**. Leave the console window open. You need Python 3.12 or newer with Tcl/Tk. If necessary, use the [Windows Python installer](https://www.python.org/downloads/windows/).
 2. Select **Run demo**. With the shipped filters you should see **Demo passed**, five fictional picks and one simulated delivery across two starts. The date belongs to your last explicit check.
@@ -12,7 +22,7 @@ A Windows desktop app for finding short YouTube videos worth studying. Review up
 4. Try **Settings**. Change the number of picks to two. **Save filters as…** keeps a named copy locally. **Save & run demo** applies your edits. Loading a saved search leaves your daily time unchanged. **Reset filters** restores the shipped search fields before saving.
 5. Open **AI handoff** to preview and copy a small diagnostic report. Give your assistant the original ZIP and that report. Keep your working folder private.
 
-Use Ctrl+1 through Ctrl+5 to switch screens and Escape to return to Finder. Demo.cmd runs the same offline check from a console. A pass with fewer picks means the delivery check worked with your current filters.
+Use Ctrl+1 through Ctrl+6 to switch screens and Escape to return to Finder. Demo.cmd runs the same offline check from a console. A pass with fewer picks means the delivery check worked with your current filters.
 
 ## Track your own posts
 
@@ -32,7 +42,11 @@ Use Ctrl+1 through Ctrl+5 to switch screens and Escape to return to Finder. Demo
 
 Keep this folder outside cloud sync. Use a private Windows sign-in. **Remove account** deletes that local profile and its readings. Read [privacy limits](PRIVACY.md) before sharing.
 
+The private account page compares each post's latest pace when at least two posts have usable intervals. The comparison skips declining counts and intervals under an hour. With three or more other measured posts, it also shows the leading pace relative to their median. Different ages and dates matter. Always check the measurements.
+
 ## How it selects videos
+
+The finder rotates through the selected terms and languages. The starter topics filter for channels that frequently cover the subject. Your custom terms allow a single relevant upload on a mixed channel. The same custom terms apply to each configured search language. A keyword is a literal word or phrase. Similar meanings and variants can be missed. The initial query sorts by total views and may overlook newly accelerating posts. Likes and comments appear when supplied and do not affect rank.
 
 Each title or description must contain one of your search terms. A channel's other videos cannot supply a match. The default filters cover seven days, at least 10,000 views and channels with 1,000 to 500,000 subscribers. One video per channel, ordered by reported views. A missing number stays unknown. If no picks qualify, widen your view or subscriber filters and check your terms.
 

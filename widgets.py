@@ -6,7 +6,7 @@ BG, PANEL, RAISED, LINE = "#06070b", "#0e0f18", "#181a28", "#2a2c3d"
 TEXT, SOFT, MUTED = "#f2ede3", "#cbc6bc", "#aaaabd"
 GOLD, INK, LILAC, GOOD, BAD = "#f7c557", "#121318", "#b9a0e8", "#6fd6a0", "#ff8282"
 FACE = "Segoe UI"
-NAV = ("Finder", "Settings", "Connections", "AI handoff", "My accounts")
+NAV = ("Finder", "Settings", "Connections", "AI handoff", "My accounts", "Video search")
 COLORS = {"crypto": GOLD, "stocks": GOOD, "fintech": "#83c8ff", "ai": LILAC}
 
 

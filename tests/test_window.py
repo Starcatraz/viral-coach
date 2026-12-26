@@ -194,3 +194,90 @@ class Window(unittest.TestCase):
                 page.remove()
             self.assertEqual(accounts.Vault(folder).items, [])
             network.assert_not_called()
+
+    def test_installed_navigation_and_user_keywords(self):
+        def walk(parent):
+            for w in parent.winfo_children():
+                yield w
+                yield from walk(w)
+
+        def click(text):
+            next(
+                w for w in walk(self.root) if isinstance(w, tk.Button) and w["text"] == text
+            ).invoke()
+            self.root.update()
+
+        for w in self.root.winfo_children():
+            w.destroy()
+        with (
+            patch("run.BUNDLED", True),
+            patch.object(self.root, "iconbitmap"),
+            patch("socket.socket.connect", side_effect=AssertionError),
+            patch("webbrowser.open") as op,
+        ):
+            app = App(self.root)
+            self.root.update()
+            self.assertEqual(app.page, "Video search")
+            click("Edit search")
+            click("Start fresh")
+            entry = next(w for w in walk(self.root) if isinstance(w, tk.Text))
+            entry.insert("1.0", "art & craft, gardening")
+            self.root.update()
+            self.assertEqual(app.fields["keywords"].get(), "art & craft, gardening")
+            app.fields["preview_items"].set("18")
+            app.fields["keyword_hits"].set("15")
+            self.assertIn("30 search results", app.search_note["text"])
+            click("Save search")
+            self.assertEqual(app.page, "Video search")
+            self.assertEqual(run.settings()[0]["finder"]["preview_items"], 18)
+            click("Open YouTube")
+            op.assert_called_once_with("https://www.youtube.com/results?search_query=art+%26+craft")
+            click("Find videos")
+            click("Cancel")
+            self.assertFalse(app.discovery.key)
+            self.assertFalse(app.discovery.pending)
+            app.show("Settings")
+            app.restore_defaults()
+            self.root.update()
+            self.assertIn("crypto", app.fields["keywords"].get())
+
+    def test_visual_result_and_forget(self):
+        import time
+
+        from message import cards
+
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Optional image support")
+        pick = self.app.picks[0]
+        pick.video.id = "0123456789A"
+        pick.video.source = "length_guess"
+        image = Image.new("RGB", (176, 99), "green")
+        d = self.app.discovery
+        payload = {
+            "cards": cards([pick]),
+            "hits": 10,
+            "reviewed": 20,
+            "usage": (1, 4),
+            "notes": [],
+            "history": [],
+        }
+        with (
+            patch("video_feed.preview", return_value=payload),
+            patch("video_feed.poster", return_value=image),
+            patch("webbrowser.open") as op,
+        ):
+            d.search("test", *run.settings())
+            until = time.monotonic() + 4
+            while not d.photos and time.monotonic() < until:
+                self.root.update()
+                time.sleep(0.02)
+            button = d.buttons[pick.video.id]
+            self.assertTrue(button["image"])
+            button.invoke()
+            op.assert_called_once_with("https://www.youtube.com/watch?v=0123456789A")
+            d.forget()
+            self.assertFalse(d.key)
+            self.assertFalse(d.photos)
+            self.assertIsNone(d.data)

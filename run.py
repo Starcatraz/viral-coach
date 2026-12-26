@@ -1,5 +1,7 @@
 """Local schedule and delivery. No connection on import."""
 
+import os
+import sys
 import tomllib
 from contextlib import closing
 from datetime import UTC, datetime, time, timedelta
@@ -44,12 +46,14 @@ def deliver(db, job, key, now, make, send):
     return True
 
 
-ROOT = Path(__file__).resolve().parent
+BUNDLED = bool(getattr(sys, "frozen", False))
+ASSETS = Path(__file__).resolve().parent
+ROOT = Path(os.environ["LOCALAPPDATA"]) / "ViralCoach" if BUNDLED else ASSETS
 
 
 def settings_path(name="settings.toml"):
     local = ROOT / "data" / name
-    return local if local.is_file() else ROOT / name
+    return local if local.is_file() else (ASSETS if BUNDLED else ROOT) / name
 
 
 def settings():
@@ -83,6 +87,7 @@ def report(reader, db, cfg, rules, languages, now, display_time=None, capture=No
         elif c.id not in reserved:
             db.save(c, "dropped", now)
     items = pick(active, db.sent(), cfg, now)
+    db.watch(items, now)
     for item in items:
         item.observations = db.observations(item.video.id)
     if items and items[0].alternative:
@@ -136,6 +141,20 @@ def validate(config, rules, connected=False):
     from finder import queries
 
     cfg = config["finder"]
+    for key, lo, hi in [
+        ("preview_items", 1, 20),
+        ("keyword_hits", 1, 50),
+        ("uploads_per_channel", 10, 50),
+    ]:
+        if key in cfg and (type(cfg[key]) is not int or not lo <= cfg[key] <= hi):
+            raise ValueError(key)
+    terms = cfg.get("keywords", [])
+    if (
+        not isinstance(terms, list)
+        or len(terms) > 100
+        or any(not isinstance(w, str) or not w.strip() or len(w) > 100 for w in terms)
+    ):
+        raise ValueError("Invalid keywords")
     for key, lo, hi in [
         ("items", 1, 5),
         ("look_back_days", 1, 28),

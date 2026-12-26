@@ -34,3 +34,9 @@ For owner-supplied observations, record comparable post ages, for example 6, 12 
 - On an owner-authorized Windows PC, verify setup, credential storage, preview, five source links and private chat identity. Verify real message delivery over seven mornings and actual costs below 1,000 ordinary units per day. The [quota table](https://developers.google.com/youtube/v3/determine_quota_cost) counts searches separately.
 - Check Task Scheduler sign-in, time changes and catch-up with the owner's permission. The automated test suite uses synthetic inputs.
 - Keep scoring disabled pending [explicit approval](https://developers.google.com/youtube/terms/derived-metrics-policy). The weekly coach requires a separate product decision.
+
+## Desktop packaging checks
+
+Check the Windows installer without Python on PATH. Select Edit search, Start fresh, enter two unrelated keywords, set 15 results per phrase, 12 uploads per channel and eight picks, then save. Ensure the search estimate is 30 and the previous preset can be restored. Canceling the masked key dialog should leave the app offline. The installed app has no Telegram setup or sending interface.
+
+An authorized live test still needs the owner's restricted YouTube API key. Verify the thumbnail, actual watch destination, language, topic and eligibility for each selection, including an unavailable image. Reopen the app and check it asks for the key again. Compare the follow-up table after an additional day. Check the Windows desktop and Start menu shortcuts at the normal install location and confirm that removing the app preserves private user data.

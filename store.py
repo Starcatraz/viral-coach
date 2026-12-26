@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS view_readings (
  video_id TEXT NOT NULL, slot TEXT NOT NULL, fetched_at TEXT NOT NULL, views INTEGER NOT NULL,
  PRIMARY KEY(video_id,slot));
 CREATE INDEX IF NOT EXISTS readings_expiry ON view_readings(fetched_at);
+CREATE TABLE IF NOT EXISTS watch_start (
+ video_id TEXT PRIMARY KEY,fetched_at TEXT NOT NULL,views INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS own_videos (
  account TEXT NOT NULL,video_id TEXT NOT NULL,published_at TEXT NOT NULL,seconds INTEGER,
  topic TEXT,caption TEXT,link TEXT,PRIMARY KEY(account,video_id));
@@ -60,7 +62,7 @@ class Store:
     def maintain(self, now):
         cutoff = utc(now - timedelta(days=29))
         with self.db as db:
-            for name in ("channels", "shorts", "view_readings"):
+            for name in ("channels", "shorts", "view_readings", "watch_start"):
                 db.execute(f"DELETE FROM {name} WHERE fetched_at<=?", (cutoff,))
         if not self.root:
             return
@@ -200,6 +202,39 @@ class Store:
     def record_readings(self, rows):
         with self.db as db:
             self._record(db, rows)
+
+    def watch(self, picks, now):
+        with self.db as db:
+            db.executemany(
+                "INSERT OR IGNORE INTO watch_start VALUES(?,?,?)",
+                [(p.video.id, utc(now), p.video.views) for p in picks],
+            )
+
+    def followups(self):
+        """Use the first reading in each later 24-hour window, preserving gaps."""
+        from datetime import datetime
+
+        result = []
+        for vid, title, start, total in self.db.execute(
+            """SELECT w.video_id,s.title,w.fetched_at,w.views FROM watch_start w
+               JOIN shorts s ON w.video_id=s.video_id ORDER BY w.fetched_at DESC,w.rowid DESC LIMIT 100"""
+        ):
+            readings = [(0, start, total)]
+            first = datetime.fromisoformat(start)
+            for hours in (24, 48, 72):
+                row = self.db.execute(
+                    """SELECT fetched_at,views FROM view_readings
+                    WHERE video_id=? AND fetched_at>=? AND fetched_at<? ORDER BY slot LIMIT 1""",
+                    (
+                        vid,
+                        utc(first + timedelta(hours=hours)),
+                        utc(first + timedelta(hours=hours + 24)),
+                    ),
+                ).fetchone()
+                if row:
+                    readings.append((hours, *row))
+            result.append((vid, title, readings))
+        return result
 
     def observations(self, video_id):
         rows = self.db.execute(
